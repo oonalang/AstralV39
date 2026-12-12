@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstring>
 #include "../../ImGui/imgui_settings.h"
+#include "../../ImGui/ultima_icons.h"
 
 extern float menu[4];
 extern char searchQuery[256];
@@ -91,9 +92,9 @@ inline bool SearchField(const char *id, char *buf, size_t bufSize, const ImVec2 
     const ImVec2 max = p + size;
     draw->AddRectFilled(p, max, active ? IM_COL32(3, 3, 5, 238) : hovered ? IM_COL32(6, 7, 10, 232) : IM_COL32(8, 9, 12, 224), 5.0f);
     draw->AddRect(p, max, active ? Theme::GetAccentTintU32(0.86f, 0.78f) : IM_COL32(255, 255, 255, hovered ? 58 : 46), 5.0f, 0, active ? 2.2f : 1.8f);
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    draw->AddText(iconFont, F107 ? 13.0f : 11.0f, ImVec2(p.x + 12.0f, p.y + (size.y - 13.0f) * 0.5f), IM_COL32(132, 142, 164, 220), ICON_FA_SEARCH);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Search, p + ImVec2(19.f, size.y * .5f),
+                       .82f, IM_COL32(170, 161, 174, 235));
     draw->AddText(textFont, textFont->FontSize * 0.78f, ImVec2(p.x + 34.0f, p.y + (size.y - textFont->FontSize * 0.78f) * 0.5f), buf[0] ? IM_COL32(230, 236, 244, 240) : IM_COL32(145, 156, 176, 185), buf[0] ? buf : (hint ? hint : ""));
     ImGui::PopID();
     return changed;
@@ -112,11 +113,11 @@ inline bool SkinFilter(const char *id, int *current, const char *const items[], 
     ImDrawList *draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(p, p + size, active ? IM_COL32(18, 19, 28, 245) : hovered ? IM_COL32(15, 16, 24, 238) : IM_COL32(12, 13, 20, 232), 5.0f);
     draw->AddRect(p, p + size, hovered || active ? Theme::GetAccentTintU32(0.76f, 0.46f) : IM_COL32(255, 255, 255, 46), 5.0f, 0, hovered || active ? 2.1f : 1.7f);
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
     const float textSize = textFont->FontSize * 0.76f;
     draw->AddText(textFont, textSize, ImVec2(p.x + 16.0f, p.y + (size.y - textSize) * 0.5f), IM_COL32(230, 234, 244, 245), items[*current]);
-    draw->AddText(iconFont, F107 ? 12.0f : 11.0f, ImVec2(p.x + size.x - 28.0f, p.y + (size.y - 12.0f) * 0.5f), Theme::GetAccentTintU32(1.0f, 1.0f), ICON_FA_CHEVRON_DOWN);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Chevron, p + ImVec2(size.x - 20.f, size.y * .5f),
+                       1.f, Theme::GetAccentU32());
 
     bool changed = false;
     ImGui::SetNextWindowPos(ImVec2(p.x, p.y + size.y + 5.0f), ImGuiCond_Always);

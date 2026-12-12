@@ -1,10 +1,10 @@
 #pragma once
 
-#include "orbit_menu.h"
+#include "ultima_menu.h"
 #include "stb_image.h"
 #include <cstring>
 
-namespace orbit_menu {
+namespace ultima_menu {
 
 inline int ReservePortrait(ImFontAtlas &atlas)
 {
@@ -20,7 +20,7 @@ inline Portrait FinishPortrait(ImFontAtlas &atlas, int rectIndex)
         return {};
 
     static constexpr unsigned char jpeg[] = {
-#include "Assets/Image/orbit_pilot.inc"
+#include "Assets/Image/ultima_pilot.inc"
     };
     int width = 0, height = 0;
     unsigned char *decoded = stbi_load_from_memory(jpeg, sizeof(jpeg), &width, &height, nullptr, 4);
@@ -49,4 +49,4 @@ inline Portrait FinishPortrait(ImFontAtlas &atlas, int rectIndex)
     return portrait;
 }
 
-} // namespace orbit_menu
+} // namespace ultima_menu

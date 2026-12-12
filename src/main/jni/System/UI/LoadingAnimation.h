@@ -2,6 +2,7 @@
 
 #include "ImGui/Call_ImGui.h"
 #include "../../ImGui/imgui_settings.h"
+#include "../../ImGui/ultima_brand.h"
 
 #include <algorithm>
 #include <cmath>
@@ -319,7 +320,7 @@ inline bool RenderWindow(ImTextureID backgroundTexture = nullptr) {
 
     bool finished = false;
 
-    if (ImGui::Begin("##astral_loading_transition", nullptr,
+    if (ImGui::Begin("##ultima_loading_transition", nullptr,
                      ImGuiWindowFlags_NoBackground |
                      ImGuiWindowFlags_NoSavedSettings |
                      ImGuiWindowFlags_NoScrollbar |
@@ -366,7 +367,7 @@ inline bool RenderWindow(ImTextureID backgroundTexture = nullptr) {
 
         const float leftX = innerMin.x + S(42.0f);
         const float topY = innerMin.y + S(42.0f);
-        draw->AddText(labelFont, labelSize * 1.25f, ImVec2(leftX, topY), IM_COL32(170, 165, 196, 245), "ASTRAL V39");
+        draw->AddText(labelFont, labelSize * 1.25f, ImVec2(leftX, topY), IM_COL32(170, 165, 196, 245), ultima_brand::kTitle);
         draw->AddText(titleFont, F50 ? S(48.0f) : titleFont->FontSize * 2.25f * uiScale, ImVec2(leftX, topY + S(44.0f)), IM_COL32(255, 255, 255, 255), "AUTHORIZING");
         draw->AddText(titleFont, F50 ? S(48.0f) : titleFont->FontSize * 2.25f * uiScale, ImVec2(leftX, topY + S(98.0f)), IM_COL32(255, 255, 255, 245), "SESSION");
 
@@ -567,7 +568,7 @@ inline bool RenderWindow(ImTextureID backgroundTexture = nullptr) {
                 draw->AddRectFilled(ImVec2(a.x + S(10.0f), railY), ImVec2(b.x - S(10.0f), railY + S(3.0f)), IM_COL32(30, 28, 39, 255), S(2.0f));
                 draw->AddRectFilled(ImVec2(a.x + S(10.0f), railY), ImVec2(a.x + S(10.0f) + (chipW - S(20.0f)) * (0.45f + 0.25f * pulse), railY + S(3.0f)), ImGui::GetColorU32(c::accent), S(2.0f));
             };
-            detailChip(0, "NODE", "ASTRAL-7", 0.0f);
+            detailChip(0, "BUILD", ultima_brand::kBuild, 0.0f);
             detailChip(1, "PING", "14 MS", 1.2f);
             detailChip(2, "PACKETS", "4096", 2.4f);
         }
@@ -605,7 +606,7 @@ inline bool RenderWindow(ImTextureID backgroundTexture = nullptr) {
         };
         footer(0, 0, "SYSTEM STATUS", "SECURE CONNECTION");
         footer(1, 1, "NETWORK", "ENCRYPTED");
-        footer(2, 2, "PROTOCOL", "ASTRAL SECURE V39");
+        footer(2, 2, "INTERFACE", ultima_brand::kEdition);
         footer(3, 3, "EST. TIME REMAINING", "00:02:34");
     }
     ImGui::End();

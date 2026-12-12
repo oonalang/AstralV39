@@ -11,6 +11,7 @@
 #ifndef IMGUI_DISABLE
 #include "imgui_internal.h"
 #include "imgui_settings.h"
+#include "ultima_icons.h"
 #include "Assets/Fonts/Icon.h"
 
 #include <stdio.h>
@@ -4003,8 +4004,8 @@ static const char* V39ChildIcon(const char* label, const char* label_end)
     if (V39ChildTitleEquals(label, label_end, "VERSION")) return ICON_FA_CUBE;
     if (V39ChildTitleEquals(label, label_end, "BUILD")) return ICON_FA_WRENCH;
     if (V39ChildTitleEquals(label, label_end, "LICENSE")) return ICON_FA_LOCK;
-    if (V39ChildTitleEquals(label, label_end, "QUICK TOGGLES")) return ICON_FA_SLIDERS_H;
-    if (V39ChildTitleEquals(label, label_end, "SYSTEM INFORMATION")) return ICON_FA_INFO_CIRCLE;
+    if (V39ChildTitleEquals(label, label_end, "QUICK CONTROLS")) return ICON_FA_SLIDERS_H;
+    if (V39ChildTitleEquals(label, label_end, "DEVICE")) return ICON_FA_MOBILE;
     if (V39ChildTitleEquals(label, label_end, "DEVELOPER INFO")) return ICON_FA_CODE;
     if (V39ChildTitleEquals(label, label_end, "GAME INFO")) return ICON_FA_GAMEPAD;
     if (V39ChildTitleEquals(label, label_end, "VISUAL CHECKBOX")) return ICON_FA_EYE;
@@ -4047,7 +4048,8 @@ static void V39DrawChildShell(ImGuiWindow* parent_window, const char* name, cons
     {
         const float icon_size = 10.8f * scale;
         const ImVec2 icon_text_size = F107->CalcTextSizeA(icon_size, FLT_MAX, 0.0f, icon);
-        draw->AddText(F107, icon_size, panel_min + ImVec2(text_x, ImMax(6.0f * scale, (cap_h - icon_text_size.y) * 0.5f - scale)), Theme::GetAccentU32(), icon);
+        ultima_icons::DrawFromFontGlyph(draw, icon, panel_min + ImVec2(text_x + icon_text_size.x * .5f, cap_h * .5f),
+                                        14.f * scale, Theme::GetAccentU32(), F107);
         text_x += icon_text_size.x + 7.0f * scale;
     }
 

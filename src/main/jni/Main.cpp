@@ -82,7 +82,8 @@ using namespace std;
 
 #include "Includes/Includes.h"
 #include "ImGui/imgui_core.h"
-#include "ImGui/orbit_artwork.h"
+#include "ImGui/ultima_artwork.h"
+#include "ImGui/ultima_home.h"
 
 ImFont* F50 = nullptr;
 ImFont* F107 = nullptr;
@@ -214,7 +215,7 @@ static int g_TouchH = 0;
 static std::unique_ptr<ImDrawList> g_EspFrame;
 static int g_EspFrameWidth = 0;
 static int g_EspFrameHeight = 0;
-static orbit_menu::Portrait orbitPortrait;
+static ultima_menu::Portrait ultimaPortrait;
 
 static void StartClipboardTask()
 {
@@ -431,7 +432,7 @@ static float GetMenuScale(int displayWidth, int displayHeight)
     const float responsive = std::max(1.0f, std::min(edge / refEdge, maxScale));
     const float limitWidth = std::max(360.0f, width - 32.0f);
     const float limitHeight = std::max(300.0f, height - 14.0f);
-    const ImVec2 windowSize = orbit_menu::WindowSize(ImVec2(width, height));
+    const ImVec2 windowSize = ultima_menu::WindowSize(ImVec2(width, height));
     const float fit = std::min(limitWidth / windowSize.x, limitHeight / windowSize.y);
     return std::max(minScale, std::min(responsive, fit));
 }
@@ -450,7 +451,7 @@ static ImVec2 MapMenuInput(float x, float y, int displayWidth, int displayHeight
         return ImVec2(x, y);
 
     ImGuiWindow *login = ImGui::FindWindowByName("Login Menu");
-    ImGuiWindow *menu = ImGui::FindWindowByName("@Sovereign_astral");
+    ImGuiWindow *menu = ImGui::FindWindowByName(ultima_brand::kWindowId);
     if (!IsMenuWindowActive(login) && !IsMenuWindowActive(menu))
         return ImVec2(x, y);
 
@@ -499,7 +500,7 @@ static void UpdateTouchRect(int displayWidth, int displayHeight, float menuScale
     ImGuiWindow *window = ImGui::FindWindowByName("Login Menu");
     bool indicator = false;
     if (!IsMenuWindowActive(window))
-        window = ImGui::FindWindowByName("@Sovereign_astral");
+        window = ImGui::FindWindowByName(ultima_brand::kWindowId);
     if (!IsMenuWindowActive(window)) {
         window = ImGui::FindWindowByName("##indicator");
         indicator = true;
@@ -612,9 +613,9 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
         if (font::inter_semibold) {
             io.FontDefault = font::inter_semibold;
         }
-        const int portraitRect = orbit_menu::ReservePortrait(*io.Fonts);
+        const int portraitRect = ultima_menu::ReservePortrait(*io.Fonts);
         if (io.Fonts->Build())
-            orbitPortrait = orbit_menu::FinishPortrait(*io.Fonts, portraitRect);
+            ultimaPortrait = ultima_menu::FinishPortrait(*io.Fonts, portraitRect);
 
         ImGui_ImplOpenGL3_CreateFontsTexture();
 
@@ -817,18 +818,18 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                 const ImVec2 pos = ImGui::GetWindowPos();
                 ImDrawList* draw = ImGui::GetWindowDrawList();
 
-                const char *loginBrand = "ASTRAL";
-                const char *loginVersion = "V39";
-                const char *loginEdition = "Premium Edition";
-                const char *loginFeature1Title = "ADVANCED FEATURES";
-                const char *loginFeature1Text = "Powerful tools and enhancements\nbuilt for the modern operator.";
-                const char *loginFeature2Title = "SECURE & PROTECTED";
-                const char *loginFeature2Text = "Anti-ban protection and secure\ninfrastructure you can trust.";
-                const char *loginFeature3Title = "STAY AHEAD";
-                const char *loginFeature3Text = "Regular updates and new features\nto keep you dominating.";
+                const char *loginBrand = ultima_brand::kName;
+                const char *loginVersion = ultima_brand::kEdition;
+                const char *loginEdition = ultima_brand::kBuild;
+                const char *loginFeature1Title = "ACCESS KEY";
+                const char *loginFeature1Text = "Use the key for your\ncurrent session.";
+                const char *loginFeature2Title = "LOCAL PROFILE";
+                const char *loginFeature2Text = "Save and load your\nmenu preferences.";
+                const char *loginFeature3Title = "SKIN CATALOG";
+                const char *loginFeature3Text = "Open Skins to browse\ncosmetic categories.";
                 const char *loginWelcomeText = "WELCOME ";
                 const char *loginWelcomeAccent = "BACK";
-                const char *loginSubtitle = "Sign in to access Astral V39";
+                const char *loginSubtitle = "Enter your access key";
                 const char *loginPasteText = "PASTE";
                 const char *loginButtonText = "LOGIN";
 
@@ -846,7 +847,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                 ImGui::SetCursorScreenPos(ImVec2(authMin.x, authMin.y + 152.0f));
                 if (!loginPending)
                 {
-                    ImGui::AstralInput("##key_login", s, sizeof(s), ImVec2(inputWidth, inputHeight));
+                    ImGui::DrawKeyInput("##key_login", s, sizeof(s), ImVec2(inputWidth, inputHeight));
                     loginInputClicked = ImGui::IsItemClicked();
                     loginInputActive = ImGui::IsItemActive();
                     loginInputHovered = ImGui::IsItemHovered();
@@ -932,14 +933,14 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
             float openAlpha = 0.2f + 0.8f * openEase;
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, openAlpha);
 
-            const ImVec2 mainWindowSize = orbit_menu::WindowSize(displaySize);
+            const ImVec2 mainWindowSize = ultima_menu::WindowSize(displaySize);
             ImGui::SetNextWindowPos(viewportCenter, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
             ImGui::SetNextWindowSize(mainWindowSize, ImGuiCond_Always);
             ImGui::SetNextWindowBgAlpha(0.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
-            ImGui::Begin("@Sovereign_astral", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+            ImGui::Begin(ultima_brand::kWindowId, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
             {
                 runtime_preview_menu::StateRefs State{dark, tabAlpha, tabAdd, page, activeTab, windowCollapsed, isMenuVisible, collapseBarLastActiveTime, collapseBarOpacityAnim, collapseBarPressAnim};
@@ -953,37 +954,37 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     c::UpdateTheme(State.dark, menu, ImGui::GetIO().DeltaTime);
                     Theme::ApplyThemeState();
 
-                    const orbit_menu::Layout layout = orbit_menu::MakeLayout(GetWindowPos(), GetWindowSize());
+                    const ultima_menu::Layout layout = ultima_menu::MakeLayout(GetWindowPos(), GetWindowSize());
                     const float uiScale = layout.scale;
                     c::scale *= uiScale;
                     const float columnGap = 12.f * uiScale;
                     ImDrawList *DrawList = GetWindowDrawList();
-                    orbit_menu::DrawWindow(DrawList, layout, orbitPortrait);
+                    ultima_menu::DrawWindow(DrawList, layout, ultimaPortrait);
 
-                    Page = ImClamp(Page, 1, IM_ARRAYSIZE(orbit_menu::pages));
-                    Tab = ImClamp(Tab, 1, IM_ARRAYSIZE(orbit_menu::pages));
+                    Page = ImClamp(Page, 1, IM_ARRAYSIZE(ultima_menu::pages));
+                    Tab = ImClamp(Tab, 1, IM_ARRAYSIZE(ultima_menu::pages));
 
-                    if (orbit_menu::HeaderButton(DrawList, layout, 2, "Save", ICON_FA_SAVE, true)) {
+                    if (ultima_menu::HeaderButton(DrawList, layout, 2, "Save", ultima_icons::Icon::Save, true)) {
                         SaveConfig();
                         SaveConfiguration("astral_config");
                     }
-                    if (orbit_menu::HeaderButton(DrawList, layout, 1, "Load", ICON_FA_FOLDER_OPEN, false)) {
+                    if (ultima_menu::HeaderButton(DrawList, layout, 1, "Load", ultima_icons::Icon::Folder, false)) {
                         LoadConfig();
                         LoadConfiguration("astral_config");
                     }
-                    if (orbit_menu::HeaderButton(DrawList, layout, 0, "Close", ICON_FA_TIMES, false)) {
+                    if (ultima_menu::HeaderButton(DrawList, layout, 0, "Close", ultima_icons::Icon::Close, false)) {
                         runtime_preview_menu::CollapseMenu(State);
                     }
 
-                    static orbit_menu::Navigation navigation;
+                    static ultima_menu::Navigation navigation;
                     const int previousPage = Page;
-                    orbit_menu::DrawNavigation(DrawList, layout, Page, navigation);
-                    const bool showSkinPages = orbit_menu::IsSkinPage(Page) && navigation.skinsExpanded;
+                    ultima_menu::DrawNavigation(DrawList, layout, Page, navigation);
+                    const bool showSkinPages = ultima_menu::IsSkinPage(Page) && navigation.skinsExpanded;
                     if (showSkinPages)
-                        orbit_menu::DrawSkinPages(DrawList, layout, Page, navigation);
+                        ultima_menu::DrawSkinPages(DrawList, layout, Page, navigation);
                     if (Page != previousPage)
                         showKeyboard = false;
-                    orbit_menu::DrawHeading(DrawList, layout, Page);
+                    ultima_menu::DrawHeading(DrawList, layout, Page);
 
                     State.tabAlpha = ImClamp(
                         State.tabAlpha + (4.0f * ImGui::GetIO().DeltaTime * (Page == Tab ? 1.0f : -1.0f)),
@@ -1010,74 +1011,35 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
 
                         if (Tab == 1)
                         {
-                            const HomeLayout home = HomeGrid(contentRegion, uiScale);
-                            const ImGuiWindowFlags metricCardFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+                            const auto home = ultima_home::MakeLayout(ImGui::GetCursorScreenPos(), contentRegion, uiScale);
+                            const std::string expiry = ExpiryLabel();
+                            ultima_home::DrawBanner(home.bannerSize, uiScale,
+                                userType.empty() ? "Unknown" : userType.c_str(), expiry.c_str());
 
-                            ImGui::SetCursorScreenPos(home.versionPos);
-                            
-                            if (ImGui::BeginChild("VERSION", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_CUBE, "Astral V39", "Premium Edition", Theme::GetAccentU32());
-                            }
-                            ImGui::EndChild();
-
-                            ImGui::SetCursorScreenPos(home.buildPos);
-                            
-                            if (ImGui::BeginChild("BUILD", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_WRENCH, "v39.0.0", "Stable Release", IM_COL32(58, 135, 255, 255));
-                            }
-                            ImGui::EndChild();
-
-                            ImGui::SetCursorScreenPos(home.licensePos);
-                            const std::string licenseValue = userType.empty() ? "Unknown" : userType;
-                            const std::string licenseHint = s[0] ? s : "No key loaded";
-                            
-                            if (ImGui::BeginChild("LICENSE", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_LOCK, licenseValue.c_str(), licenseHint.c_str(), IM_COL32(255, 204, 42, 255));
-                            }
-                            ImGui::EndChild();
-
-                            ImGui::SetCursorScreenPos(home.quickPos);
-                            const ImGuiWindowFlags homeChildFlags = ImGuiWindowFlags_None;
-                            
-                            if (ImGui::BeginChild("QUICK TOGGLES", home.middleSize, true, homeChildFlags)) {
-                                ImGui::Checkbox(ICON_FA_DESKTOP, "Clear Display", "Removes all visual clutter", &Config.ExtraMenu.ClearDisplay);
+                            ImGui::SetCursorScreenPos(home.controlsPos);
+                            if (ImGui::BeginChild("QUICK CONTROLS", home.controlsSize, true)) {
+                                ImGui::Checkbox(ICON_FA_DESKTOP, "Clear Display", "Hide additional visuals", &Config.ExtraMenu.ClearDisplay);
                                 Accent();
                                 if (ResetGuest(&Config.ExtraMenu.ClearDisplay))
                                     ResetBannedGuestAccount();
                             }
                             ImGui::EndChild();
 
-                            ImGui::SetCursorScreenPos(home.systemPos);
+                            ImGui::SetCursorScreenPos(home.devicePos);
                             const RuntimeInfo runtime = CollectRuntimeInfo(displaySize);
-                            
-                            if (ImGui::BeginChild("SYSTEM INFORMATION", home.middleSize, true, homeChildFlags)) {
-                                Info("Package", runtime.package.c_str(), 0, ICON_FA_CUBE);
-                                Info("Platform", "Android", 0, ICON_FA_MOBILE);
-                                Info("Device", runtime.device.c_str(), 0, ICON_FA_DESKTOP);
-                                Info("OS Version", runtime.os.c_str(), 0, ICON_FA_INFO_CIRCLE);
-                                Info("Resolution", runtime.resolution, 0, ICON_FA_EXPAND);
-                                Info("Memory Usage", runtime.memory.c_str(), 0, ICON_FA_MICROCHIP);
+                            if (ImGui::BeginChild("DEVICE", home.deviceSize, true)) {
+                                using ultima_icons::Icon;
+                                const ultima_home::DeviceMetric metrics[]{
+                                    {Icon::Phone, "MODEL", runtime.device.c_str()},
+                                    {Icon::Layers, "ANDROID", runtime.os.c_str()},
+                                    {Icon::Display, "DISPLAY", runtime.resolution},
+                                    {Icon::Chip, "SYSTEM RAM", runtime.memory.c_str()},
+                                    {Icon::Box, "PACKAGE", runtime.package.c_str()},
+                                    {Icon::Diamond, "ARCHITECTURE", "arm64-v8a"}
+                                };
+                                ultima_home::DrawDeviceMetrics(metrics, uiScale);
                             }
                             ImGui::EndChild();
-
-                            ImGui::SetCursorScreenPos(home.developerPos);
-                            if (ImGui::BeginChild("DEVELOPER INFO", home.bottomSize, true, homeChildFlags)) {
-                                Info("Developer", "Astral", 0, ICON_FA_CODE);
-                                Info("Build Version", "Variant 39", 0, ICON_FA_WRENCH);
-                                Info("Username", "@Sovereign_astral", 0, ICON_FA_USER);
-                                Info("Channel", "t.me/astralv4", 0, ICON_FA_LINK);
-                            }
-                            ImGui::EndChild();
-
-                            ImGui::SetCursorScreenPos(home.gamePos);
-                            if (ImGui::BeginChild("GAME INFO", home.bottomSize, true, homeChildFlags)) {
-                                Info("Game Version", "1.6.55", 0, ICON_FA_GAMEPAD);
-                                Info("Region", "Garena", 0, ICON_FA_GLOBE);
-                                Info("Chipset", "Android", IM_COL32(43, 214, 140, 255), ICON_FA_MICROCHIP);
-                                Info("Architecture", "arm64", 0, ICON_FA_SERVER);
-                            }
-                            ImGui::EndChild();
-                            ImGui::SetCursorScreenPos(ImVec2(home.developerPos.x, home.developerPos.y + home.bottomH));
                         }
 
                         if (Tab == 2)
@@ -1395,7 +1357,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     runtime_preview_menu::DrawPopupBackdropFocusLayer(ImGui::GetForegroundDrawList());
 
                     const std::string expiry = ExpiryLabel();
-                    orbit_menu::DrawFooter(DrawList, layout, expiry.c_str());
+                    ultima_menu::DrawFooter(DrawList, layout, expiry.c_str(), Tab != 1);
 
                 }
 

@@ -8,6 +8,8 @@
 
 #include "../System/UI/TextureLoader.h"
 #include "Assets/Image/bg.h"
+#include "ultima_brand.h"
+#include "ultima_icons.h"
 
 extern JavaVM* jvm;
 extern float menu[4];
@@ -121,7 +123,7 @@ inline void CollapseMenu(StateRefs &state)
 
 namespace ImGui {
 
-inline bool AstralInput(const char *label, char *buf, size_t buf_size, const ImVec2 &size = ImVec2(0, 0))
+inline bool DrawKeyInput(const char *label, char *buf, size_t buf_size, const ImVec2 &size = ImVec2(0, 0))
 {
     ImGuiWindow *window = GetCurrentWindow();
     if (window->SkipItems)
@@ -367,29 +369,13 @@ inline LoginLayout LoginShell(ImDrawList *draw, const ImVec2 &pos, const ImVec2 
     return layout;
 }
 
-inline void LoginFeatureIcon(ImDrawList *draw, const ImVec2 &center, int iconType, ImU32 accent)
-{
-    if (iconType == 0) {
-        draw->AddRect(ImVec2(center.x - 10.0f, center.y - 10.0f), ImVec2(center.x + 10.0f, center.y + 10.0f), accent, 2.0f, 0, 3.0f);
-        draw->AddLine(ImVec2(center.x - 10.0f, center.y - 10.0f), ImVec2(center.x, center.y - 18.0f), accent, 2.0f);
-        draw->AddLine(ImVec2(center.x + 10.0f, center.y - 10.0f), ImVec2(center.x, center.y - 18.0f), accent, 2.0f);
-    } else if (iconType == 1) {
-        draw->AddRect(ImVec2(center.x - 9.0f, center.y - 1.0f), ImVec2(center.x + 9.0f, center.y + 12.0f), accent, 2.0f, 0, 2.0f);
-        draw->AddBezierCubic(ImVec2(center.x - 7.0f, center.y - 1.0f), ImVec2(center.x - 7.0f, center.y - 15.0f), ImVec2(center.x + 7.0f, center.y - 15.0f), ImVec2(center.x + 7.0f, center.y - 1.0f), accent, 2.0f, 18);
-    } else {
-        draw->AddLine(ImVec2(center.x, center.y - 12.0f), ImVec2(center.x - 7.0f, center.y + 1.0f), accent, 4.0f);
-        draw->AddLine(ImVec2(center.x, center.y - 12.0f), ImVec2(center.x + 5.0f, center.y - 2.0f), accent, 4.0f);
-        draw->AddLine(ImVec2(center.x - 3.0f, center.y), ImVec2(center.x - 8.0f, center.y + 13.0f), accent, 4.0f);
-    }
-}
-
-inline void LoginFeatureRow(ImDrawList *draw, const ImVec2 &leftMin, float y, int iconType, const char *label, const char *value)
+inline void LoginFeatureRow(ImDrawList *draw, const ImVec2 &leftMin, float y, ultima_icons::Icon icon, const char *label, const char *value)
 {
     ImFont *labelFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
     const ImVec2 iconMin(leftMin.x + 30.0f, y);
     draw->AddRectFilled(iconMin, ImVec2(iconMin.x + 58.0f, iconMin.y + 58.0f), Theme::GetAccentTintU32(0.26f, 0.40f), 10.0f);
     draw->AddRect(iconMin, ImVec2(iconMin.x + 58.0f, iconMin.y + 58.0f), Theme::GetAccentTintU32(0.88f, 0.30f), 10.0f, 0, 1.0f);
-    LoginFeatureIcon(draw, ImVec2(iconMin.x + 29.0f, iconMin.y + 29.0f), iconType, Theme::GetAccentU32());
+    ultima_icons::Draw(draw, icon, ImVec2(iconMin.x + 29.0f, iconMin.y + 29.0f), 1.6f, Theme::GetAccentU32());
     draw->AddText(labelFont, 13.0f, ImVec2(iconMin.x + 78.0f, iconMin.y + 8.0f), IM_COL32(242, 242, 250, 255), label);
     draw->AddText(labelFont, 12.0f, ImVec2(iconMin.x + 78.0f, iconMin.y + 28.0f), IM_COL32(180, 184, 202, 245), value);
 }
@@ -419,9 +405,9 @@ inline void LoginBrand(
     draw->AddText(brandFont, versionSize, ImVec2(centerX - versionSizePx.x * 0.5f, leftMin.y + 90.0f), IM_COL32(255, 255, 255, 255), version);
     const ImVec2 editionSize = labelFont->CalcTextSizeA(13.0f, FLT_MAX, 0.0f, edition);
     draw->AddText(labelFont, 13.0f, ImVec2(centerX - editionSize.x * 0.5f, leftMin.y + 132.0f), IM_COL32(190, 190, 205, 245), edition);
-    LoginFeatureRow(draw, leftMin, leftMin.y + 190.0f, 0, feature1Title, feature1Text);
-    LoginFeatureRow(draw, leftMin, leftMin.y + 270.0f, 1, feature2Title, feature2Text);
-    LoginFeatureRow(draw, leftMin, leftMin.y + 350.0f, 2, feature3Title, feature3Text);
+    LoginFeatureRow(draw, leftMin, leftMin.y + 190.0f, ultima_icons::Icon::Lock, feature1Title, feature1Text);
+    LoginFeatureRow(draw, leftMin, leftMin.y + 270.0f, ultima_icons::Icon::Save, feature2Title, feature2Text);
+    LoginFeatureRow(draw, leftMin, leftMin.y + 350.0f, ultima_icons::Icon::Layers, feature3Title, feature3Text);
 }
 
 inline void LoginWelcome(ImDrawList *draw, const ImVec2 &authMin, float authW, const char *welcomeA, const char *welcomeB, const char *subtitle)
@@ -437,51 +423,6 @@ inline void LoginWelcome(ImDrawList *draw, const ImVec2 &authMin, float authW, c
     draw->AddText(labelFont, 13.0f, ImVec2(authMin.x + (authW - subSize.x) * 0.5f, authMin.y + 80.0f), IM_COL32(150, 154, 172, 245), subtitle);
 }
 
-inline void Card(const char *icon, const char *value, const char *hint, ImU32 color)
-{
-    ImDrawList *draw = ImGui::GetWindowDrawList();
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x;
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
-    ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float scale = c::scale / 1.15f;
-    const float cardHeight = ImMin(78.f * scale, ImGui::GetContentRegionAvail().y);
-    const float centerY = p.y + cardHeight * .5f;
-    const ImVec2 mark(p.x + 24.f * scale, centerY);
-    const ImVec2 half = ImVec2(18.f, 18.f) * scale;
-    draw->AddRectFilled(mark - half, mark + half, IM_COL32(28, 26, 30, 255), 5.f);
-    draw->AddRect(mark - half, mark + half, color & IM_COL32(255, 255, 255, 115), 5.f);
-    const float iconSize = (F107 ? 18.f : 15.f) * scale;
-    const ImVec2 iconText = iconFont->CalcTextSizeA(iconSize, FLT_MAX, 0.f, icon);
-    draw->AddText(iconFont, iconSize, mark - iconText * .5f, color, icon);
-
-    const float left = p.x + 57.f * scale;
-    draw->PushClipRect(ImVec2(left, p.y), ImVec2(p.x + w, p.y + cardHeight), true);
-    draw->AddText(textFont, 18.f * scale, ImVec2(left, centerY - 17.f * scale), IM_COL32(239, 235, 240, 255), value);
-    draw->AddText(textFont, 11.5f * scale, ImVec2(left, centerY + 7.f * scale), IM_COL32(175, 169, 181, 255), hint);
-    draw->PopClipRect();
-    ImGui::Dummy(ImVec2(w, cardHeight));
-}
-
-inline void Info(const char *label, const char *value, ImU32 valueColor = 0, const char *icon = nullptr)
-{
-    ImDrawList *draw = ImGui::GetWindowDrawList();
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x;
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
-    ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float scale = c::scale / 1.15f;
-    const float rowH = 20.f * scale;
-    if (icon && icon[0]) {
-        draw->AddText(iconFont, (F107 ? 12.0f : 10.0f) * scale, ImVec2(p.x + 4.0f * scale, p.y + 3.0f * scale), Theme::GetAccentTintU32(0.9f, 0.8f), icon);
-    }
-    draw->AddText(textFont, textFont->FontSize * 0.82f * scale, ImVec2(p.x + 24.0f * scale, p.y + 3.0f * scale), IM_COL32(178, 181, 194, 245), label);
-    const ImU32 actualValueColor = valueColor ? valueColor : IM_COL32(210, 217, 232, 255);
-    const ImVec2 valueSize = textFont->CalcTextSizeA(textFont->FontSize * 0.82f * scale, FLT_MAX, 0.0f, value);
-    draw->AddText(textFont, textFont->FontSize * 0.82f * scale, ImVec2(p.x + w - valueSize.x - 8.0f * scale, p.y + 3.0f * scale), actualValueColor, value);
-    ImGui::Dummy(ImVec2(w, rowH));
-}
-
 inline void Accent()
 {
     ImDrawList *draw = ImGui::GetWindowDrawList();
@@ -492,14 +433,14 @@ inline void Accent()
     if (ImGui::IsItemClicked()) {
         Theme::CycleAccent();
     }
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    draw->AddText(iconFont, F107 ? 14.0f : 12.0f, ImVec2(p.x + 8.0f, p.y + 12.0f), IM_COL32(205, 210, 224, 245), ICON_FA_CIRCLE_NOTCH);
+    draw->AddRectFilled(p, p + size, IM_COL32(26, 24, 28, 255), 6.f);
+    draw->AddRect(p, p + size, ImGui::IsItemHovered() ? Theme::GetAccentU32(.6f) : IM_COL32(59, 55, 62, 255), 6.f);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Palette, p + ImVec2(18.f, 21.f), 1.f, IM_COL32(213, 207, 218, 255));
     draw->AddText(textFont, textFont->FontSize * 0.82f, ImVec2(p.x + 40.0f, p.y + 7.0f), IM_COL32(232, 233, 240, 255), "Accent Color");
-    draw->AddText(textFont, textFont->FontSize * 0.72f, ImVec2(p.x + 40.0f, p.y + 24.0f), IM_COL32(150, 154, 168, 245), "Choose your menu accent");
-    const ImVec2 swatchMin(p.x + w - 84.0f, p.y + 6.0f);
-    draw->AddRectFilled(swatchMin, swatchMin + ImVec2(40.0f, 31.0f), Theme::GetAccentU32(), 4.0f);
-    draw->AddText(iconFont, F107 ? 14.0f : 12.0f, ImVec2(p.x + w - 33.0f, p.y + 13.0f), Theme::GetAccentTintU32(1.0f, 1.0f), ICON_FA_CHEVRON_DOWN);
+    draw->AddText(textFont, textFont->FontSize * 0.72f, ImVec2(p.x + 40.0f, p.y + 24.0f), IM_COL32(150, 154, 168, 245), "Tap to cycle the accent color");
+    const ImVec2 swatchMin(p.x + w - 40.f, p.y + 10.f);
+    draw->AddRectFilled(swatchMin, swatchMin + ImVec2(26.f, 23.f), Theme::GetAccentU32(), 4.0f);
 }
 
 inline bool ResetGuest(bool *)
@@ -520,13 +461,14 @@ inline bool ResetGuest(bool *)
     const bool held = ImGui::IsItemActive();
     const bool clicked = ImGui::IsItemClicked();
 
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
     const ImU32 labelColor = rowHovered ? IM_COL32(245, 246, 252, 255) : IM_COL32(232, 233, 240, 255);
     const ImU32 hintColor = IM_COL32(150, 154, 168, 245);
     const ImU32 red = held ? IM_COL32(255, 88, 104, 255) : hovered ? IM_COL32(255, 70, 86, 255) : IM_COL32(255, 45, 64, 255);
 
-    draw->AddText(iconFont, F107 ? 14.0f : 12.0f, ImVec2(p.x + 8.0f, p.y + 12.0f), IM_COL32(205, 210, 224, 245), ICON_FA_CIRCLE_NOTCH);
+    draw->AddRectFilled(p, p + rowSize, IM_COL32(26, 24, 28, 255), 6.f);
+    draw->AddRect(p, p + rowSize, IM_COL32(59, 55, 62, 255), 6.f);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Refresh, p + ImVec2(18.f, 21.f), 1.f, IM_COL32(213, 207, 218, 255));
     draw->AddText(textFont, textFont->FontSize * 0.82f, ImVec2(p.x + 40.0f, p.y + 7.0f), labelColor, "Reset Guest");
     draw->AddText(textFont, textFont->FontSize * 0.72f, ImVec2(p.x + 40.0f, p.y + 24.0f), hintColor, "Reset guest data and settings");
     draw->AddRectFilled(buttonMin, buttonMax, hovered ? IM_COL32(34, 18, 24, 230) : IM_COL32(13, 14, 19, 230), 5.0f);
@@ -598,47 +540,6 @@ inline void VisualPreview(bool box, bool skeleton, bool health, bool name, bool 
         draw->AddText(ImVec2(center.x - ts.x * 0.5f, labelMin.y + (labelH - ts.y) * 0.5f), Theme::GetAccentTintU32(1.0f, 0.92f), text);
     }
     ImGui::Dummy(size);
-}
-
-struct HomeLayout {
-    float gap;
-    float cardH;
-    float cardW;
-    float middleH;
-    float colW;
-    float bottomH;
-    ImVec2 cardSize;
-    ImVec2 middleSize;
-    ImVec2 bottomSize;
-    ImVec2 versionPos;
-    ImVec2 buildPos;
-    ImVec2 licensePos;
-    ImVec2 quickPos;
-    ImVec2 systemPos;
-    ImVec2 developerPos;
-    ImVec2 gamePos;
-};
-
-inline HomeLayout HomeGrid(const ImVec2 &contentRegion, float uiScale)
-{
-    HomeLayout layout{};
-    layout.gap = 12.0f * uiScale;
-    layout.cardH = 108.f * uiScale;
-    layout.cardW = ImMax(1.0f, (contentRegion.x - layout.gap * 2.0f) / 3.0f);
-    layout.middleH = 204.f * uiScale;
-    layout.colW = ImMax(1.0f, (contentRegion.x - layout.gap) * 0.5f);
-    layout.bottomH = ImMax(1.f, contentRegion.y - layout.cardH - layout.middleH - 2.f * layout.gap);
-    layout.cardSize = ImVec2(layout.cardW, layout.cardH);
-    layout.middleSize = ImVec2(layout.colW, layout.middleH);
-    layout.bottomSize = ImVec2(layout.colW, layout.bottomH);
-    layout.versionPos = ImGui::GetCursorScreenPos();
-    layout.buildPos = ImVec2(layout.versionPos.x + layout.cardW + layout.gap, layout.versionPos.y);
-    layout.licensePos = ImVec2(layout.versionPos.x + (layout.cardW + layout.gap) * 2.0f, layout.versionPos.y);
-    layout.quickPos = ImVec2(layout.versionPos.x, layout.versionPos.y + layout.cardH + layout.gap);
-    layout.systemPos = ImVec2(layout.quickPos.x + layout.colW + layout.gap, layout.quickPos.y);
-    layout.developerPos = ImVec2(layout.quickPos.x, layout.quickPos.y + layout.middleH + layout.gap);
-    layout.gamePos = ImVec2(layout.developerPos.x + layout.colW + layout.gap, layout.developerPos.y);
-    return layout;
 }
 
 struct TwoColumnLayout {

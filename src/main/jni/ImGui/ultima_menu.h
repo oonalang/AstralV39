@@ -6,39 +6,39 @@
 
 #include "imgui_internal.h"
 #include "imgui_settings.h"
-#include "Assets/Fonts/Icon.h"
+#include "ultima_brand.h"
+#include "ultima_icons.h"
 #include <cstdio>
 #include <ctime>
 #include <initializer_list>
 
-namespace orbit_menu {
+namespace ultima_menu {
 
 inline constexpr float kWidth = 1280.0f;
 inline constexpr float kHeight = 720.0f;
 inline constexpr int kFirstSkin = 5;
 inline constexpr int kLastSkin = 11;
 
-enum class Symbol { Font, Layers, Watch, Camo, Snowboard };
+using ultima_icons::Icon;
 
 struct Page {
     const char *label;
-    const char *icon;
-    Symbol symbol = Symbol::Font;
+    Icon icon;
 };
 
 inline constexpr Page pages[] = {
-    {"Home", ICON_FA_HOME},
-    {"Visual", ICON_FA_EYE},
-    {"Aimbot", ICON_FA_CROSSHAIRS},
-    {"Memory", ICON_FA_MICROCHIP},
-    {"Weapon", ICON_FA_TH_LIST},
-    {"Character", ICON_FA_USER},
-    {"Watch", "", Symbol::Watch},
-    {"Deadbox", ICON_FA_CUBE},
-    {"Plane", ICON_FA_PLANE},
-    {"Camo", "", Symbol::Camo},
-    {"Snowboard", "", Symbol::Snowboard},
-    {"Misc", ICON_FA_ELLIPSIS_H}
+    {"Home", Icon::Home},
+    {"Visual", Icon::Eye},
+    {"Aimbot", Icon::Focus},
+    {"Memory", Icon::Chip},
+    {"Weapon", Icon::Diamond},
+    {"Character", Icon::Person},
+    {"Watch", Icon::Watch},
+    {"Deadbox", Icon::Box},
+    {"Plane", Icon::Plane},
+    {"Camo", Icon::Swatches},
+    {"Snowboard", Icon::Board},
+    {"Misc", Icon::More}
 };
 
 struct Portrait {
@@ -110,49 +110,6 @@ inline ImFont *DisplayFont()
     return F50 ? F50 : LabelFont();
 }
 
-inline void DrawIcon(ImDrawList *draw, const Page &page, ImVec2 center, float scale, ImU32 ink)
-{
-    auto p = [&](float x, float y) { return center + ImVec2(x, y) * scale; };
-    auto line = [&](float x, float y, float u, float v) {
-        draw->AddLine(p(x, y), p(u, v), ink, 1.5f * scale);
-    };
-    switch (page.symbol) {
-    case Symbol::Layers:
-        for (int y : {-4, 0, 4}) {
-            line(-8, y, 0, y + 4);
-            line(0, y + 4, 8, y);
-        }
-        line(-8, -4, 0, -8);
-        line(0, -8, 8, -4);
-        break;
-    case Symbol::Watch:
-        draw->AddRect(p(-5, -5), p(5, 5), ink, 3.f * scale, 0, 1.5f * scale);
-        line(-3, -7, 3, -7);
-        line(-3, 7, 3, 7);
-        line(0, -3, 0, 0);
-        line(0, 0, 2, 1);
-        break;
-    case Symbol::Camo:
-        for (int y : {-7, 1})
-            for (int x : {-7, 1})
-                draw->AddRectFilled(p(x, y), p(x + 6, y + 6), ink, 1.5f * scale);
-        break;
-    case Symbol::Snowboard: {
-        const ImVec2 board[]{p(-6, 3), p(1, -7), p(4, -8), p(7, -5), p(6, -2), p(-1, 8), p(-4, 9), p(-7, 6)};
-        draw->AddPolyline(board, IM_ARRAYSIZE(board), ink, ImDrawFlags_Closed, 1.4f * scale);
-        line(-3, 0, 2, 4);
-        break;
-    }
-    case Symbol::Font: {
-        ImFont *font = F107 ? F107 : ImGui::GetFont();
-        const float fontSize = 17.f * scale;
-        const ImVec2 extent = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, page.icon);
-        draw->AddText(font, fontSize, center - extent * .5f, ink, page.icon);
-        break;
-    }
-    }
-}
-
 inline void DrawPortrait(ImDrawList *draw, const Layout &layout, const Portrait &portrait)
 {
     if (!portrait.ready)
@@ -205,20 +162,22 @@ inline void DrawWindow(ImDrawList *draw, const Layout &layout, const Portrait &p
 
     ImFont *brand = DisplayFont();
     const float brandSize = 24.f * s;
-    const ImVec2 brandPos = layout.min + ImVec2(31.f, 23.f) * s;
-    draw->AddText(brand, brandSize, brandPos, IM_COL32(241, 237, 240, 255), "SHAI");
-    const float slashX = brandPos.x + brand->CalcTextSizeA(brandSize, FLT_MAX, 0.f, "SHAI").x + 11.f * s;
+    const ImVec2 brandPos = layout.min + ImVec2(62.f, 23.f) * s;
+    ultima_icons::DrawMark(draw, layout.min + ImVec2(37.f, 34.f) * s, 1.1f * s,
+                           IM_COL32(241, 237, 240, 255), Theme::GetAccentU32());
+    draw->AddText(brand, brandSize, brandPos, IM_COL32(241, 237, 240, 255), ultima_brand::kName);
+    const float slashX = brandPos.x + brand->CalcTextSizeA(brandSize, FLT_MAX, 0.f, ultima_brand::kName).x + 11.f * s;
     draw->AddLine(ImVec2(slashX, brandPos.y + 17.f * s),
                   ImVec2(slashX + 8.f * s, brandPos.y + 2.f * s), IM_COL32(169, 161, 175, 255), 1.25f * s);
-    draw->AddText(brand, brandSize, ImVec2(slashX + 18.f * s, brandPos.y), Theme::GetAccentU32(), "ORBIT");
-    draw->AddText(LabelFont(), 10.5f * s, layout.min + ImVec2(33.f, 48.f) * s,
-                  IM_COL32(177, 171, 182, 255), "ASTRAL V39");
+    draw->AddText(brand, brandSize, ImVec2(slashX + 18.f * s, brandPos.y), Theme::GetAccentU32(), ultima_brand::kEdition);
+    draw->AddText(LabelFont(), 10.5f * s, layout.min + ImVec2(63.f, 48.f) * s,
+                  IM_COL32(177, 171, 182, 255), ultima_brand::kBuild);
     draw->AddLine(ImVec2(layout.min.x + 293.f * s, layout.min.y + 61.f * s),
                   ImVec2(layout.contentRight, layout.min.y + 61.f * s), IM_COL32(141, 135, 148, 115), s);
 }
 
 inline bool HeaderButton(ImDrawList *draw, const Layout &layout, int column, const char *label,
-                         const char *icon, bool primary)
+                         Icon icon, bool primary)
 {
     const float s = layout.scale;
     const ImVec2 size(76.f * s, 32.f * s);
@@ -233,7 +192,7 @@ inline bool HeaderButton(ImDrawList *draw, const Layout &layout, int column, con
     const ImU32 border = primary || hover ? Theme::GetAccentU32(.65f) : IM_COL32(61, 57, 65, 255);
     draw->AddRectFilled(pos, pos + size, fill, 5.f * s);
     draw->AddRect(pos, pos + size, border, 5.f * s, 0, s);
-    DrawIcon(draw, Page{label, icon}, pos + ImVec2(15.f, 16.f) * s, .73f * s, IM_COL32_WHITE);
+    ultima_icons::Draw(draw, icon, pos + ImVec2(15.f, 16.f) * s, .73f * s, IM_COL32_WHITE);
     const float fontSize = 11.5f * s;
     const float height = LabelFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.f, label).y;
     draw->AddText(LabelFont(), fontSize, pos + ImVec2(29.f * s, (size.y - height) * .5f),
@@ -283,7 +242,7 @@ inline void DrawSector(ImDrawList *draw, const Layout &layout, float angle, bool
 inline void DrawNavigation(ImDrawList *draw, const Layout &layout, int &page, Navigation &nav)
 {
     constexpr int kStops[]{1, 2, 3, 4, 0, 12};
-    constexpr Page skins{"Skins", "", Symbol::Layers};
+    constexpr Page skins{"Skins", Icon::Layers};
     const float s = layout.scale;
     draw->PushClipRect(layout.railMin, layout.railMax, true);
     DrawArc(draw, layout, 346.f, -1.55f, 1.55f, IM_COL32(152, 146, 159, 59), .8f * s);
@@ -309,7 +268,7 @@ inline void DrawNavigation(ImDrawList *draw, const Layout &layout, int &page, Na
         const ImVec2 size(91.f * s, 57.f * s);
         ImGui::SetCursorScreenPos(center - size * .5f);
         ImGui::PushID(id);
-        const bool clicked = ImGui::InvisibleButton("##orbit_page", size);
+        const bool clicked = ImGui::InvisibleButton("##ultima_page", size);
         const bool hovered = ImGui::IsItemHovered();
         ImGui::PopID();
         if (clicked) {
@@ -324,7 +283,7 @@ inline void DrawNavigation(ImDrawList *draw, const Layout &layout, int &page, Na
         const bool active = group ? IsSkinPage(page) : page == id;
         DrawSector(draw, layout, angle, active, hovered);
         const ImU32 ink = active || hovered ? IM_COL32_WHITE : IM_COL32(209, 203, 214, 240);
-        DrawIcon(draw, item, center - ImVec2(0, 8.f * s), 1.11f * s, ink);
+        ultima_icons::Draw(draw, item.icon, center - ImVec2(0, 8.f * s), 1.11f * s, ink);
         const float fontSize = 11.5f * s;
         const float width = LabelFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.f, item.label).x;
         draw->AddText(LabelFont(), fontSize, center + ImVec2(-width * .5f, 8.f * s), ink, item.label);
@@ -371,7 +330,7 @@ inline void DrawSkinPages(ImDrawList *draw, const Layout &layout, int &page, Nav
         const ImVec2 text = LabelFont()->CalcTextSizeA(textSize, FLT_MAX, 0.f, item.label);
         const float groupLeft = pos.x + (width - text.x - (showIcons ? 21.f * s : 0.f)) * .5f;
         if (showIcons)
-            DrawIcon(draw, item, ImVec2(groupLeft + 7.f * s, pos.y + size.y * .5f), .74f * s, ink);
+            ultima_icons::Draw(draw, item.icon, ImVec2(groupLeft + 7.f * s, pos.y + size.y * .5f), .74f * s, ink);
         draw->AddText(LabelFont(), textSize, ImVec2(groupLeft + (showIcons ? 21.f * s : 0.f),
                       pos.y + (size.y - text.y) * .5f), ink, item.label);
     }
@@ -399,7 +358,7 @@ inline void DrawHeading(ImDrawList *draw, const Layout &layout, int page)
     }
 }
 
-inline void DrawFooter(ImDrawList *draw, const Layout &layout, const char *expiry)
+inline void DrawFooter(ImDrawList *draw, const Layout &layout, const char *expiry, bool showExpiry)
 {
     const float s = layout.scale, y = layout.footerY;
     const float left = layout.min.x + 28.f * s, right = layout.contentRight;
@@ -413,13 +372,15 @@ inline void DrawFooter(ImDrawList *draw, const Layout &layout, const char *expir
     draw->AddLine(spark - ImVec2(0.f, 6.f * s), spark + ImVec2(0.f, 6.f * s), IM_COL32_WHITE, s);
 
     const float textSize = 11.f * s;
-    draw->AddRectFilled(ImVec2(left, y + 17.f * s), ImVec2(left + 6.f * s, y + 23.f * s), Theme::GetAccentU32());
-    draw->AddText(LabelFont(), textSize, ImVec2(left + 15.f * s, y + 13.f * s),
-                  IM_COL32(200, 194, 204, 245), "Expiry");
-    draw->PushClipRect(ImVec2(left, y + 11.f * s), ImVec2(mid - 24.f * s, layout.max.y), true);
-    draw->AddText(LabelFont(), textSize, ImVec2(left + 55.f * s, y + 13.f * s),
-                  IM_COL32(232, 226, 235, 255), expiry);
-    draw->PopClipRect();
+    if (showExpiry) {
+        draw->AddRectFilled(ImVec2(left, y + 17.f * s), ImVec2(left + 6.f * s, y + 23.f * s), Theme::GetAccentU32());
+        draw->AddText(LabelFont(), textSize, ImVec2(left + 15.f * s, y + 13.f * s),
+                      IM_COL32(200, 194, 204, 245), "Expiry");
+        draw->PushClipRect(ImVec2(left, y + 11.f * s), ImVec2(mid - 24.f * s, layout.max.y), true);
+        draw->AddText(LabelFont(), textSize, ImVec2(left + 55.f * s, y + 13.f * s),
+                      IM_COL32(232, 226, 235, 255), expiry);
+        draw->PopClipRect();
+    }
 
     char stamp[16]{};
     const std::time_t now = std::time(nullptr);
@@ -433,4 +394,4 @@ inline void DrawFooter(ImDrawList *draw, const Layout &layout, const char *expir
                   IM_COL32(220, 214, 224, 255), stats);
 }
 
-} // namespace orbit_menu
+} // namespace ultima_menu

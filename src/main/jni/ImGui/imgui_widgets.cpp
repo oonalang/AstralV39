@@ -11,6 +11,7 @@
 #ifndef IMGUI_DISABLE
 #include "imgui_internal.h"
 #include "imgui_settings.h"
+#include "ultima_icons.h"
 #include "Assets/Fonts/Icon.h"
 
 #include <string>
@@ -965,7 +966,7 @@ bool ImGui::ImageButton(ImTextureID user_texture_id, const ImVec2& size, const I
 #endif
 
 // Shared card treatment for the menu's labeled controls.
-static void DrawOrbitControlCard(ImDrawList *draw, const ImRect &rect, bool hover)
+static void DrawUltimaControlCard(ImDrawList *draw, const ImRect &rect, bool hover)
 {
     draw->AddRectFilled(rect.Min, rect.Max, hover ? IM_COL32(32, 29, 34, 255) : IM_COL32(26, 24, 28, 255), 6.f);
     draw->AddRect(rect.Min, rect.Max, hover ? Theme::GetAccentU32(.50f) : IM_COL32(59, 55, 62, 255), 6.f);
@@ -1019,7 +1020,7 @@ bool ImGui::Checkbox(const char* label, bool* v)
 
         RenderNavHighlight(row_bb, id);
         ImDrawList* draw_list = window->DrawList;
-        DrawOrbitControlCard(draw_list, row_bb, hovered);
+        DrawUltimaControlCard(draw_list, row_bb, hovered);
 
         ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
         const float label_font_size = label_font->FontSize * 0.88f;
@@ -1147,7 +1148,7 @@ bool ImGui::Checkbox(const char* icon, const char* label, const char* hint, bool
 
     RenderNavHighlight(row_bb, id);
     ImDrawList* draw_list = window->DrawList;
-    DrawOrbitControlCard(draw_list, row_bb, hovered);
+    DrawUltimaControlCard(draw_list, row_bb, hovered);
 
     ImFont* icon_font = F107 ? F107 : GetFont();
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
@@ -1156,7 +1157,8 @@ bool ImGui::Checkbox(const char* icon, const char* label, const char* hint, bool
     const float hint_size = GetFontSize() * 0.86f;
 
     if (icon != NULL)
-        draw_list->AddText(icon_font, icon_size, ImVec2(row_bb.Min.x + 4.0f, row_bb.Min.y + 12.0f), IM_COL32(205, 207, 214, 235), icon);
+        ultima_icons::DrawFromFontGlyph(draw_list, icon, row_bb.Min + ImVec2(17.f, 21.5f),
+                                        icon_size, IM_COL32(218, 210, 221, 245), icon_font);
     if (label != NULL)
         draw_list->AddText(label_font, label_size, ImVec2(row_bb.Min.x + 34.0f, row_bb.Min.y + 5.0f), IM_COL32(244, 241, 250, 255), label);
     if (hint != NULL)
@@ -1934,12 +1936,13 @@ bool ImGui::Combo(const char* icon, const char* label, const char* hint, int* cu
     ImFont* icon_font = F107 ? F107 : GetFont();
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
 
-    DrawOrbitControlCard(draw, ImRect(p, p + ImVec2(row_w, row_h - 6.f)), hovered);
+    DrawUltimaControlCard(draw, ImRect(p, p + ImVec2(row_w, row_h - 6.f)), hovered);
 
     const float icon_size = F107 ? 24.0f : 18.0f;
     const ImVec2 icon_center(p.x + 18.0f, p.y + row_h * 0.5f - 2.0f);
     if (icon != nullptr)
-        draw->AddText(icon_font, icon_size, ImVec2(icon_center.x - 11.5f, icon_center.y - 12.0f), IM_COL32(205, 207, 214, 235), icon);
+        ultima_icons::DrawFromFontGlyph(draw, icon, icon_center, icon_size * .82f,
+                                        IM_COL32(218, 210, 221, 245), icon_font);
 
     const float text_x = p.x + 48.0f;
     const float text_right = box_min.x - 14.0f;
@@ -1961,7 +1964,8 @@ bool ImGui::Combo(const char* icon, const char* label, const char* hint, int* cu
 
     const char* value = items[*current_item];
     draw->AddText(label_font, label_font->FontSize * 0.92f, ImVec2(box_min.x + 16.0f, box_min.y + 10.0f), IM_COL32(223, 224, 230, 250), value ? value : "");
-    draw->AddText(icon_font, F107 ? 15.0f : 12.0f, ImVec2(box_max.x - 30.0f, box_min.y + 11.0f), Theme::GetAccentTintU32(1.0f, 1.0f), ICON_FA_CHEVRON_DOWN);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Chevron, ImVec2(box_max.x - 20.f, box_min.y + box_h * .5f),
+                       1.1f, Theme::GetAccentU32());
 
     SetNextWindowPos(ImVec2(box_min.x, box_max.y + 5.0f), ImGuiCond_Always);
     const int max_items = height_in_items > 0 ? height_in_items : items_count;
@@ -3186,16 +3190,15 @@ bool ImGui::SliderFloat(const char* label, float* v, float v_min, float v_max, c
     const float w = GetContentRegionAvail().x;
     const ImVec2 p = GetCursorScreenPos();
     ImDrawList* draw = GetWindowDrawList();
-    ImFont* icon_font = F107 ? F107 : GetFont();
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
     const ImVec2 card_min(p.x, p.y + 2.0f);
     const ImVec2 card_max(p.x + w, p.y + row_h - 8.0f);
-    DrawOrbitControlCard(draw, ImRect(card_min, card_max), false);
+    DrawUltimaControlCard(draw, ImRect(card_min, card_max), false);
     const ImVec2 iconMin(card_min.x + 14.f, card_min.y + 17.f);
     const ImVec2 iconMax = iconMin + ImVec2(38.f, 38.f);
     draw->AddRectFilled(iconMin, iconMax, Theme::GetAccentU32(.10f), 6.f);
     draw->AddRect(iconMin, iconMax, Theme::GetAccentU32(.30f), 6.f);
-    draw->AddText(icon_font, 16.f, iconMin + ImVec2(11.f, 10.f), Theme::GetAccentU32(), ICON_FA_SLIDERS_H);
+    ultima_icons::Draw(draw, ultima_icons::Icon::Sliders, iconMin + ImVec2(19.f, 19.f), 1.f, Theme::GetAccentU32());
 
     const char* hint = "Adjust value";
     if (std::strstr(label, "SpeedHack")) hint = "Adjust game speed";
