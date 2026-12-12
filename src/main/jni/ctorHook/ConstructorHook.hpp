@@ -171,6 +171,8 @@ struct itemInfo {
     std::array<int, 4> WeaponAttach;
     std::array<int, 3> ItemResInt;
     std::array<void *, 4> ItemRes;
+    std::array<int, 31> mythicAttach{};
+    int killIcon = 0;
 };
 extern std::vector<itemInfo> itemData;
 
@@ -206,8 +208,10 @@ struct RoleSkinFields {
     uint8_t ColorID;
     uint8_t GoGetPos;
     uint8_t HatSubMode;
+    bool HideInBag;
     uint8_t IsCanBeUsedForAllRole;
     bool IsCloseScreenSaver;
+    uint8_t IsDisassemble;
     uint8_t SecondTab;
     bool ShowInBag;
     bool ShowRare;
@@ -232,12 +236,14 @@ struct RoleSkinFields {
     int ShowBagAssetID;
     int ShowClothAssetID;
     int ShowHatAssetID;
+    int SubTypeForCommonAttr;
     int SuitAssetID;
     int WingAssetID;
 };
 extern RoleSkinFields* roleskinFields;
 
 struct CharacterModelFields {
+    uint8_t BindEffect1PType;
     bool Female;
     uint AvatarAnimationType;
     int BRBagModel;
@@ -269,17 +275,28 @@ struct RolePackFields {
     int mMatchRoomEasterEggType;
     uint mMatchRoomEasterEggCharacterID;
     String * mMatchRoomEasterEggActionName;
+    bool DisableCustomize;
     bool EntryDefaultAppearance;
+    bool SkipWinnerCircleAnimation;
+    bool UseDynamicLobbyScene;
     bool UseVFWFeature;
     int AirItem1;
     int AnimationWhenSell;
     int CabinIndivID;
     int DeadBoxID;
     int DynamicRoomAssetID;
+    int DynamicRoomUnlockItemID;
     int EntryAnimID;
     int EntryUIEffectAssetID;
+    int EntryVideoAnimID;
+    float EntryVideoPlayTime;
+    int EntryVideoTagAnimID;
+    int FPIndividuationUseUIAsset;
     int GestureId;
     int HandEffectUI;
+    int HomeEasterEggAssetID;
+    float HomeEasterEggCoolingTime;
+    int HomeEasterEggType;
     int KillStreakSkinID;
     int LoadingFrame;
     int LobbySceneType;
@@ -289,10 +306,12 @@ struct RolePackFields {
     int PendantShowID;
     int PetID;
     int PetSwitchEffectAssetID;
+    int RoleFeatureType;
     uint RolePackID;
     int SkillSkinID;
     int SkillSkinUI;
     int SpecialSceneFrameGroupAssetID;
+    uint TODSceneID;
     int VTOLShowAssetID;
     String * AirPoseBR;
     String * EntryAnim;
@@ -302,6 +321,15 @@ struct RolePackFields {
     void* EntryItemsAnim;
     void* EntryItemsIdleAnim;
     String * EntryUIAnimationStateName;
+    String * EntryVideo;
+    String * HandEffectUISprite;
+    void* IdleActionName;
+    void* IdleRandomWidget;
+    void* InteractIdleActionName;
+    void* InteractIdleRandomWidget;
+    void* LOCID_AirPoseDesc;
+    void* LOCID_FeatureArchiveDesc;
+    uint TODSceneID2;
 };
 extern RolePackFields* packfields;
 
@@ -312,7 +340,6 @@ struct RoleConfFields {
     int roleBasicHologramID;
     uint8_t ArchiveSwitch;
     uint8_t ArmorType;
-    bool BlockBack;
     uint8_t ColorID;
     uint8_t ColorSubID;
     uint8_t DefaultPerk_1;
@@ -328,6 +355,7 @@ struct RoleConfFields {
     bool ShowInBag;
     uint8_t ShowOrder;
     bool ShowRare;
+    int BlockAppearance;
     int ID;
     int JetPackInfoID;
     int KeepInCatalog;
@@ -359,14 +387,14 @@ struct RoleConfFields {
 extern RoleConfFields* roleFields;
 
 struct ItemResourceFields {
+    uint16_t UIMiniSpriteNameIndex;
+    uint16_t UISmallSpriteNameIndex;
+    uint16_t UISpriteNameIndex;
+    uint16_t UISquareSpriteNameIndex;
     int FxAssetID;
     int ID;
     int InventoryModelID;
     int ModelAssetIDRaw;
-    void *UIMiniSpriteName;
-    void *UISmallSpriteName;
-    void *UISpriteName;
-    void *UISquareSpriteName;
     uintptr_t AvatarModelID;
 };
 extern ItemResourceFields* itemFields;
@@ -393,7 +421,9 @@ struct WeaponConfFields {
     int DefWeaponSkinID;
     int DefaultKillBrocast;
     uint ID;
+    int IsDouble;
     int WinnerCircleWeaponMountType;
+    void *ChangeColorStr;
     void *EnableCamoBeta;
     void *LOCID_Desc;
     void *LOCID_Name;
@@ -423,6 +453,8 @@ struct WeaponSkinFields {
 extern WeaponSkinFields* weaponskinFields;
 
 struct Item2InventoryFields {
+    int m_EWeaponName;
+    bool IsBaseType;
     int ItemID;
     int WeaponAssetGroupID;
     int WeaponIconID;
@@ -438,12 +470,25 @@ struct Item2InventoryFields {
 extern Item2InventoryFields* item2Fields;
 
 struct WeaponAssetGroupFields {
+    float AssetAimClipX;
+    float AssetMoveClipX;
+    float AssetProneClipX;
+    float AssetSprintClipX;
+    int BRExplodePeriodAssetID;
+    int BRProjExplosionAssetID;
+    int DefaultCrossHairID;
+    int ExplodePeriodAssetID;
+    int ExtraDamageScreenEffectID;
+    int ExtremeFireEffectGroupID;
+    int FemaleMeshAssetID3P;
+    int FemaleMeshAssetID3P_L;
     int FireEffectGroupID;
     int Id;
 };
 extern WeaponAssetGroupFields* weaponAssetFields;
 
 struct WeaponFireEffectFields {
+    bool ShellDropCanOverrideByMagazine;
     int AssetIdFor1P;
     int AssetIdFor3P;
     int AssetIdForBulletSmoke1P;
@@ -551,6 +596,9 @@ struct BRDeadboxSkinFields {
     uint ID;
     int ModelAsset3P;
     int ModelAssetUI;
+    int PickUpSelf;
+    void *LOCID_Desc;
+    void *LOCID_Name;
 };
 extern BRDeadboxSkinFields* deadboxFields;
 
@@ -562,5 +610,7 @@ struct BRDropPlaneSkinFields {
     int ModelAssetCutScene;
     int ModelAssetUI;
     int Priority;
+    void *LOCID_Desc;
+    void *LOCID_Name;
 };
 extern BRDropPlaneSkinFields* dropplaneFields;

@@ -2,6 +2,7 @@
 #define CONFIGMANAGER_H
 
 #include <string>
+#include "../../BlueprintTierFilter.h"
 #include <fstream>
 #include <sstream>
 #include <jni.h>
@@ -63,6 +64,15 @@ void LoadConfig() {
         else if (key == "ExtraMenu.Rpd") Config.ExtraMenu.Rpd = (valueStr == "1");
         else if (key == "ExtraMenu.Hit") Config.ExtraMenu.Hit = (valueStr == "1");
         else if (key == "ExtraMenu.Fire") Config.ExtraMenu.Fire = (valueStr == "1");
+        else if (key == "ExtraMenu.NoSprintFire") Config.ExtraMenu.NoSprintFire = (valueStr == "1");
+        else if (key == "ExtraMenu.NoCrouch") Config.ExtraMenu.NoCrouch = (valueStr == "1");
+        else if (key == "ExtraMenu.NoSlideFatigue") Config.ExtraMenu.NoSlideFatigue = (valueStr == "1");
+        else if (key == "ExtraMenu.FastPickup") Config.ExtraMenu.FastPickup = (valueStr == "1");
+        else if (key == "ExtraMenu.PickupRange") Config.ExtraMenu.PickupRange = std::stof(valueStr);
+        else if (key == "ExtraMenu.HitboxScale") Config.ExtraMenu.HitboxScale = std::stof(valueStr);
+        else if (key == "ExtraMenu.Attachment") Config.ExtraMenu.Attachment = (valueStr == "1");
+        else if (key == "ExtraMenu.Blueprints") Config.ExtraMenu.Blueprints = (valueStr == "1");
+        else if (key == "ExtraMenu.BlueprintTiers") BlueprintTierFilter::SetMask(std::stoi(valueStr));
         else if (key == "ExtraMenu.Parachute") Config.ExtraMenu.Parachute = (valueStr == "1");
         else if (key == "ExtraMenu.Diving") Config.ExtraMenu.Diving = (valueStr == "1");
         else if (key == "ExtraMenu.WallHack") Config.ExtraMenu.WallHack = (valueStr == "1");
@@ -110,6 +120,15 @@ void SaveConfig() {
     file << "ExtraMenu.Rpd " << Config.ExtraMenu.Rpd << "\n";
     file << "ExtraMenu.Hit " << Config.ExtraMenu.Hit << "\n";
     file << "ExtraMenu.Fire " << Config.ExtraMenu.Fire << "\n";
+        file << "ExtraMenu.NoSprintFire " << Config.ExtraMenu.NoSprintFire << "\n";
+        file << "ExtraMenu.NoCrouch " << Config.ExtraMenu.NoCrouch << "\n";
+        file << "ExtraMenu.NoSlideFatigue " << Config.ExtraMenu.NoSlideFatigue << "\n";
+        file << "ExtraMenu.FastPickup " << Config.ExtraMenu.FastPickup << "\n";
+        file << "ExtraMenu.PickupRange " << Config.ExtraMenu.PickupRange << "\n";
+        file << "ExtraMenu.HitboxScale " << Config.ExtraMenu.HitboxScale << "\n";
+        file << "ExtraMenu.Attachment " << Config.ExtraMenu.Attachment << "\n";
+        file << "ExtraMenu.Blueprints " << Config.ExtraMenu.Blueprints << "\n";
+        file << "ExtraMenu.BlueprintTiers " << BlueprintTierFilter::GetMask() << "\n";
     file << "ExtraMenu.Parachute " << Config.ExtraMenu.Parachute << "\n";
     file << "ExtraMenu.Diving " << Config.ExtraMenu.Diving << "\n";
     file << "ExtraMenu.WallHack " << Config.ExtraMenu.WallHack << "\n";

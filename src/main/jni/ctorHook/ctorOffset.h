@@ -62,31 +62,31 @@ KillEffectItemFields* killeffectFields;
 BRDeadboxSkinFields* deadboxFields;
 BRDropPlaneSkinFields* dropplaneFields;
 
-uintptr_t Item2InventoryAddress = 0x686CB3C;
-uintptr_t WeaponConfAddress = 0x7A1A488;
-uintptr_t WeaponConfExtraAddress = 0x7A1BCFC;
-uintptr_t WeaponFireEffectAddress = 0x7A1D650;
-uintptr_t CharacterModelAddress = 0xAB616DC;
-uintptr_t BRDeadboxSkinAddress = 0x763F91C;
-uintptr_t BRDropPlaneSkinAddress = 0x764206C;
-uintptr_t WeaponAssetGroupAddress = 0x7A15C40;
-uintptr_t MythicArmorConfigAddress = 0x596B370;
-uintptr_t MythicSightConfigAddress = 0x8BE2AD8;
-uintptr_t KillEffectItemConfConfigAddress = 0x6881CEC;
-uintptr_t WeaponSkinAddress = 0x7A27164;
-uintptr_t ItemResourceAddress = 0x687F89C;
-uintptr_t RoleConfAddress = 0x8BF6FDC;
-uintptr_t RoleSkinAddress = 0x8BFDDF0;
-uintptr_t RolePackConfAddress = 0x8BFC204;
-uintptr_t WeaponConfName = 0x7A1BA74;
-uintptr_t GetDropPlaneName = 0x7642B10;
-uintptr_t GetNameRoleSkin = 0x8BFE0B8;
-uintptr_t GetRoleConfName = 0x8BF8B3C;
-uintptr_t GetDeadBoxIDAddress = 0x8BF7BD8;
-uintptr_t GetCurrentWeaponFireEffect = 0xAE20B94;
-uintptr_t GetCurrentBulletTrackEffect = 0xAE20C78;
-uintptr_t GetCurrentWeaponKillEffect = 0xAE20D5C;
-uintptr_t GetCurrentWeaponBrocast = 0xAE20EE8;
+uintptr_t Item2InventoryAddress = 0x73BAC94;
+uintptr_t WeaponConfAddress = 0x85D5120;
+uintptr_t WeaponConfExtraAddress = 0x85D6A68;
+uintptr_t WeaponFireEffectAddress = 0x85D8664;
+uintptr_t CharacterModelAddress = 0xA30A6B8;
+uintptr_t BRDeadboxSkinAddress = 0xA2F4344;
+uintptr_t BRDropPlaneSkinAddress = 0xA2F6B8C;
+uintptr_t WeaponAssetGroupAddress = 0x85D0488;
+uintptr_t MythicArmorConfigAddress = 0x8163400;
+uintptr_t MythicSightConfigAddress = 0x8163A08;
+uintptr_t KillEffectItemConfConfigAddress = 0x8148794;
+uintptr_t WeaponSkinAddress = 0x85E3010;
+uintptr_t ItemResourceAddress = 0x8145590;
+uintptr_t RoleConfAddress = 0xBAE6244;
+uintptr_t RoleSkinAddress = 0xBAEE040;
+uintptr_t RolePackConfAddress = 0xBAEBFB4;
+uintptr_t WeaponConfName = 0x85D6744;
+uintptr_t GetDropPlaneName = 0xA2F748C;
+uintptr_t GetNameRoleSkin = 0xBAEE384;
+uintptr_t GetRoleConfName = 0xBAE8444;
+uintptr_t GetDeadBoxIDAddress = 0xBAE6E70;
+uintptr_t GetCurrentWeaponFireEffect = 0x9829ED0;
+uintptr_t GetCurrentBulletTrackEffect = 0x9829FB4;
+uintptr_t GetCurrentWeaponKillEffect = 0x982A098;
+uintptr_t GetCurrentWeaponBrocast = 0x982A224;
 
 char searchQuery[256] = "";
 
@@ -284,10 +284,10 @@ void *GameUpdate(void *) {
                     auto P = Y1->FxAssetID;
                     auto Q = Y1->InventoryModelID;
                     auto R = Y1->ModelAssetIDRaw;
-                    auto S = Y1->UIMiniSpriteName;
-                    auto T = Y1->UISmallSpriteName;
-                    auto U = Y1->UISpriteName;
-                    auto V = Y1->UISquareSpriteName;
+                    auto S = (void*)(uintptr_t)Y1->UIMiniSpriteNameIndex;
+                    auto T = (void*)(uintptr_t)Y1->UISmallSpriteNameIndex;
+                    auto U = (void*)(uintptr_t)Y1->UISpriteNameIndex;
+                    auto V = (void*)(uintptr_t)Y1->UISquareSpriteNameIndex;
                     auto W = Y1->ID;
 
                     for (auto Z0 : RoleConfConfigInstance) {
@@ -565,10 +565,10 @@ void *GameUpdate(void *) {
                                 auto sItem1 = itemFields->FxAssetID;
                                 auto sItem2 = itemFields->InventoryModelID;
                                 auto sItem3 = itemFields->ModelAssetIDRaw;
-                                auto sprite1 = itemFields->UISmallSpriteName;
-                                auto sprite2 = itemFields->UIMiniSpriteName;
-                                auto sprite3 = itemFields->UISpriteName;
-                                auto sprite4 = itemFields->UISquareSpriteName;
+                                auto sprite1 = (void*)(uintptr_t)itemFields->UISmallSpriteNameIndex;
+                                auto sprite2 = (void*)(uintptr_t)itemFields->UIMiniSpriteNameIndex;
+                                auto sprite3 = (void*)(uintptr_t)itemFields->UISpriteNameIndex;
+                                auto sprite4 = (void*)(uintptr_t)itemFields->UISquareSpriteNameIndex;
 
                                 if (checkItem == confID) {
                                     xItem1 = sItem1;
@@ -588,7 +588,10 @@ void *GameUpdate(void *) {
                                 {assetIds, fireIds, fireIds2},
                                 {attachAsset1P, attachAsset3P, attachAssetHip1P, attachAssetHip3P},
                                 {xItem1, xItem2, xItem3},
-                                {spr1, spr2, spr3, spr4}
+                                {spr1, spr2, spr3, spr4},
+                                BuildMythicAttach(confID, itemIDbase,
+                                    AName.find("[M]") != std::string::npos),
+                                kill_icon::Captured(conf)
                             });
                         }
                     }
@@ -621,6 +624,10 @@ void *GameUpdate(void *) {
             }
         }
 
+        KillDecorations::InstallCollectors(m_unity);
+        kill_icon::native::Install(m_unity);
+        KillDecorations::RefreshCatalog(std::chrono::duration<double>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
     }
     return NULL;

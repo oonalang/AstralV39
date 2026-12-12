@@ -72,6 +72,9 @@ FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/IL2Cpp/*.c
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/KittyMemory/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/Includes/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/*.c*)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/Trigger/*.c*)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/System/Hooks/Hitbox.cpp)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/Security/LicenseRuntime.cpp)
 
 LOCAL_SRC_FILES        := $(FILE_LIST:$(LOCAL_PATH)/%=%) \
                               Substrate/hde64.c \

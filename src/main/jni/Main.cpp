@@ -35,7 +35,17 @@
 #include <algorithm>
 
 #include "ctorHook/ConstructorHook.hpp"
+#include "Skin/KillIcon.h"
+#include "Skin/KillDecorations.h"
 #include "ctorHook/ctorOffset.h"
+#include "MythicAttachmentSystem.h"
+#include "BlueprintEquipment.h"
+#include "Trigger/NativeProfile.h"
+#include "Trigger/TriggerRuntime.h"
+#include "Trigger/TriggerOverlay.h"
+#include "System/Hooks/SlideFatigue.h"
+#include "System/Hooks/Pickup.h"
+#include "System/Hooks/Hitbox.h"
 
 class _BYTE;
 class _BOOL4;
@@ -91,9 +101,49 @@ static bool g_App = false;
 static constexpr int kEglWidthAttribute = 0x3057;
 static constexpr int kEglHeightAttribute = 0x3056;
 
+static void RequestTriggerInitialization();
+
+static void RequestNativeFeatureInit()
+{
+    static std::atomic<bool> running{false};
+    if (!m_unity || running.exchange(true, std::memory_order_acq_rel)) return;
+    std::thread([] {
+        const uintptr_t base = static_cast<std::uintptr_t>(m_unity);
+        const auto install = [](void* address, void* replacement, void** original) {
+            hook(address, replacement, original);
+        };
+        for (unsigned attempt = 0; attempt < 80; ++attempt) {
+            slide_fatigue::Install(base, install);
+            pickup::Install(base, install);
+            if (hitbox::Read().enabled) hitbox::Install(base, install);
+            if (slide_fatigue::available.load() && pickup::available.load() &&
+                (!hitbox::Read().enabled || hitbox::available.load() ||
+                 !hitbox::NeedsProbe()))
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
+        running.store(false, std::memory_order_release);
+    }).detach();
+}
+
+static void RequestTriggerInitialization()
+{
+    static std::atomic<bool> running{false};
+    if (!m_unity || running.exchange(true, std::memory_order_acq_rel)) return;
+    std::thread([] {
+        const uintptr_t base = static_cast<std::uintptr_t>(m_unity);
+        for (unsigned attempt = 0; attempt < 40; ++attempt) {
+            if (PhantomTrigger::InitializeNativeTrigger(base)) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
+        running.store(false, std::memory_order_release);
+    }).detach();
+}
+
 struct My_Patches
 {
     MemoryPatch A1;
+    MemoryPatch NoCrouch;
 } Patches;
 
 
@@ -616,8 +666,21 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
 
     ImDrawList *draw = ImGui::GetBackgroundDrawList();
 
+    slide_fatigue::Publish(Config.ExtraMenu.NoSlideFatigue);
+    pickup::Publish(Config.ExtraMenu.FastPickup, Config.ExtraMenu.PickupRange);
+    hitbox::Publish(Config.ExtraMenu.Hit, Config.ExtraMenu.HitboxScale);
+    static auto lastNativeProbe = std::chrono::steady_clock::now();
+    if (Config.ExtraMenu.Hit && hitbox::NeedsProbe() &&
+        std::chrono::steady_clock::now() - lastNativeProbe >= std::chrono::seconds(1)) {
+        lastNativeProbe = std::chrono::steady_clock::now();
+        RequestNativeFeatureInit();
+    }
+    BlueprintEquipment::ApplyPending();
+    KillDecorations::Tick();
+
     if (!fromOverlay && m_unity)
         DrawESP(ImGui::GetBackgroundDrawList(), screenWidth, screenHeight, get_dpi());
+    PhantomTrigger::DrawCrosshair(ImGui::GetBackgroundDrawList(), screenWidth, screenHeight);
     floating_info::Render(draw, screenWidth, screenHeight);
 
     if (windowCollapsed)
@@ -1107,6 +1170,37 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                                 ImGui::Checkbox(ICON_FA_CROSSHAIRS, "Aimbot 360", "Lock target around full view", &Config.Aim.Aimbot360);
                                 ImGui::Checkbox(ICON_FA_BULLSEYE, "Aim Assist", "Assist aim movement toward target", &Config.Aim.AimSilent);
                                 ImGui::Checkbox(ICON_FA_LOCATION_ARROW, "Bullet Track", "Track bullets toward target", &Config.Aim.AimSilent);
+                                {
+                                    auto tr = PhantomTrigger::GetSettings();
+                                    if (ImGui::Checkbox(ICON_FA_BOLT, "Triggerbot", "Fire automatically when crosshair is on an enemy", &tr.enabled)
+                                        && tr.enabled)
+                                        RequestTriggerInitialization();
+                                    static const char* trModes[] = {"Both", "ADS Only"};
+                                    int trMode = tr.mode == PhantomTrigger::Mode::ADSOnly ? 1 : 0;
+                                    if (ImGui::Combo(ICON_FA_CROSSHAIRS, "Triggerbot Mode", "When triggerbot can fire", &trMode, trModes, IM_ARRAYSIZE(trModes)))
+                                        tr.mode = trMode == 1 ? PhantomTrigger::Mode::ADSOnly : PhantomTrigger::Mode::Both;
+                                    ImGui::Checkbox(ICON_FA_CIRCLE, "Trigger Dot", "Show triggerbot dot crosshair", &tr.showDot);
+                                    static const char* trDelayModes[] = {"Custom", "Randomized"};
+                                    int trDelayMode = tr.delayMode == PhantomTrigger::DelayMode::Randomized ? 1 : 0;
+                                    if (ImGui::Combo(ICON_FA_CLOCK, "Trigger Delay Mode", "Custom delay or random 10-30ms", &trDelayMode, trDelayModes, IM_ARRAYSIZE(trDelayModes)))
+                                        tr.delayMode = trDelayMode == 1 ? PhantomTrigger::DelayMode::Randomized : PhantomTrigger::DelayMode::Custom;
+                                    if (tr.delayMode == PhantomTrigger::DelayMode::Custom) {
+                                        int dMin = tr.delayMinMs < 0 ? tr.delayMaxMs : tr.delayMinMs;
+                                        int dMax = tr.delayMaxMs;
+                                        ImGui::SliderInt("Trigger Delay Min", &dMin, 0, 1000, "%d ms");
+                                        ImGui::SliderInt("Trigger Delay Max", &dMax, 0, 1000, "%d ms");
+                                        tr.delayMinMs = dMin; tr.delayMaxMs = dMax;
+                                    }
+                                    PhantomTrigger::SetSettings(tr);
+                                    ImGui::TextDisabled("Status: %s", PhantomTrigger::DecisionStatusText(PhantomTrigger::GetDecisionStatus()));
+                                    if (PhantomTrigger::GetRuntimeStatus() == PhantomTrigger::RuntimeStatus::WaitingForBinaryVerification &&
+                                        ImGui::Button("Retry trigger setup"))
+                                        RequestTriggerInitialization();
+                                    auto& dotA = TriggerDotStyle::appearance;
+                                    ImGui::SliderFloat("Dot Size", &dotA.radius, 1.0f, 12.0f, "%.1f");
+                                    ImGui::SliderFloat("Dot Opacity", &dotA.opacity, 0.1f, 1.0f, "%.2f");
+                                    TriggerDotStyle::Normalize(dotA);
+                                }
                                 ImGui::SliderFloat("Aim Assist Size", &Config.Aim.AimAssistSize, 0.0f, 100.0f, "%.0f");
                                 ImGui::SliderFloat("FOV Size", &Config.Aim.Cross, 0.0f, 180.0f, "%.0f");
                             }
@@ -1136,6 +1230,13 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             ImGui::SetCursorScreenPos(memory.left);
                             if (ImGui::BeginChild("MEMORY HACKS", memory.size, true)) {
                                 ImGui::Checkbox(ICON_FA_CROSSHAIRS, "Hitbox", "Expand enemy hit detection", &Config.ExtraMenu.Hit);
+                                if (Config.ExtraMenu.Hit) {
+                                    ImGui::SliderFloat("Hitbox Size", &Config.ExtraMenu.HitboxScale, hitbox::minimumScale, hitbox::maximumScale, "%.2fx");
+                                    Config.ExtraMenu.HitboxScale = hitbox::NormalizeScale(Config.ExtraMenu.HitboxScale);
+                                    hitbox::Publish(Config.ExtraMenu.Hit, Config.ExtraMenu.HitboxScale);
+                                    if (!hitbox::available.load())
+                                        ImGui::TextDisabled("%s", hitbox::status.load() == hitbox::Status::Waiting ? "Waiting for game hit checks" : "Hitbox unavailable for this build");
+                                }
                                 ImGui::Checkbox(ICON_FA_MAGIC, "No Recoil", "Reduce weapon recoil", &Config.ExtraMenu.Recoil);
                                 ImGui::Checkbox(ICON_FA_BULLSEYE, "No Spread", "Tighten bullet spread", &Config.ExtraMenu.Spread);
                                 ImGui::Checkbox(ICON_FA_EYE, "No Shake", "Reduce camera shake", &Config.ExtraMenu.Shake);
@@ -1144,12 +1245,43 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                                 ImGui::Checkbox(ICON_FA_SYNC, "Fast Reload", "Reduce reload time", &Config.ExtraMenu.Reload);
                                 ImGui::Checkbox(ICON_FA_SEARCH, "Fast Scope", "Speed up aim scope", &Config.ExtraMenu.Scope);
                                 ImGui::Checkbox(ICON_FA_RANDOM, "Quick Switch", "Switch weapons faster", &Config.ExtraMenu.Switch);
+                                ImGui::Checkbox(ICON_FA_UNLOCK, "Unlock Attachments", "Unlock all weapon attachments", &Config.ExtraMenu.Attachment);
+                                ImGui::Checkbox(ICON_FA_UNLOCK, "Unlock Blueprints", "Unlock weapon blueprints", &Config.ExtraMenu.Blueprints);
+                                {
+                                    ImGui::TextColored(ImVec4(0.78f, 0.75f, 0.86f, 1.f), "Blueprint tier filter: %s", BlueprintTierFilter::Preview().c_str());
+                                    bool allBp = BlueprintTierFilter::GetMask() == 0;
+                                    if (ImGui::Checkbox("All blueprints", &allBp)) BlueprintTierFilter::SetMask(0);
+                                    bool mythicBp = BlueprintTierFilter::HasSelection(BlueprintTierFilter::Mythic);
+                                    if (ImGui::Checkbox("Mythic blueprints", &mythicBp)) BlueprintTierFilter::Toggle(BlueprintTierFilter::Mythic);
+                                    bool legendaryBp = BlueprintTierFilter::HasSelection(BlueprintTierFilter::Legendary);
+                                    if (ImGui::Checkbox("Legendary blueprints", &legendaryBp)) BlueprintTierFilter::Toggle(BlueprintTierFilter::Legendary);
+                                    bool epicBp = BlueprintTierFilter::HasSelection(BlueprintTierFilter::Epic);
+                                    if (ImGui::Checkbox("Epic blueprints", &epicBp)) BlueprintTierFilter::Toggle(BlueprintTierFilter::Epic);
+                                    bool commonBp = BlueprintTierFilter::HasSelection(BlueprintTierFilter::Common);
+                                    if (ImGui::Checkbox("Common blueprints", &commonBp)) BlueprintTierFilter::Toggle(BlueprintTierFilter::Common);
+                                }
                                 ImGui::Checkbox(ICON_FA_SHIELD, "Weapon Kinetic", "Enable kinetic weapon option", &Config.ExtraMenu.Kinetic);
                             }
                             ImGui::EndChild();
 
                             ImGui::SetCursorScreenPos(memory.battlePos);
                             if (ImGui::BeginChild("BATTLE ROYALE", ImVec2(childWidth, memory.battleH), true)) {
+                                ImGui::Checkbox(ICON_FA_BOLT, "No Sprint Fire Delay", "Fire right after sprinting", &Config.ExtraMenu.NoSprintFire);
+                                ImGui::Checkbox(ICON_FA_ARROW_DOWN, "No Crouch", "Block crouch", &Config.ExtraMenu.NoCrouch);
+                                ImGui::BeginDisabled(!slide_fatigue::available.load());
+                                if (ImGui::Checkbox(ICON_FA_FORWARD, "No Slide Fatigue", "Remove slide fatigue", &Config.ExtraMenu.NoSlideFatigue))
+                                    slide_fatigue::Publish(Config.ExtraMenu.NoSlideFatigue);
+                                ImGui::EndDisabled();
+                                if (!slide_fatigue::available.load() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                                    ImGui::SetTooltip("Unavailable for this game build");
+                                ImGui::BeginDisabled(!pickup::available.load());
+                                const bool fastPickupChanged = ImGui::Checkbox(ICON_FA_HAND_HOLDING, "Fast Pickup", "Pick up items faster", &Config.ExtraMenu.FastPickup);
+                                const bool pickupRangeChanged = ImGui::SliderFloat("Pickup Range", &Config.ExtraMenu.PickupRange, pickup::defaultRange, pickup::maximumRange, "%.2fx");
+                                ImGui::EndDisabled();
+                                if (fastPickupChanged || pickupRangeChanged)
+                                    pickup::Publish(Config.ExtraMenu.FastPickup, Config.ExtraMenu.PickupRange);
+                                if (!pickup::available.load() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                                    ImGui::SetTooltip("Unavailable for this game build");
                                 ImGui::Checkbox(ICON_FA_FORWARD, "Fast Dive", "Speed up dive movement", &Config.ExtraMenu.Diving);
                                 ImGui::Checkbox(ICON_FA_ARROW_DOWN, "No Parachute", "Skip parachute deploy", &Config.ExtraMenu.Parachute);
                                 ImGui::Checkbox(ICON_FA_EYE_SLASH, "Anti Flashbang", "Reduce flash effect", &Config.ExtraMenu.Flash);
@@ -1261,6 +1393,11 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     Patches.A1.Modify();
                 } else {
                     Patches.A1.Restore();
+                }
+                if (Config.ExtraMenu.NoCrouch) {
+                    Patches.NoCrouch.Modify();
+                } else {
+                    Patches.NoCrouch.Restore();
                 }
             }
             ImGui::PopStyleVar(2);
@@ -1386,11 +1523,16 @@ void Unity_Thread()
     MemoryPatch::createWithHex("libunity.so", 0xA050F60, "00 00 80 D2 C0 03 5F D6").Modify();
 
     Patches.A1 = MemoryPatch::createWithHex("libunity.so", 0x51EC608, "1F 20 03 D5 E0 03 13 AA");
+    Patches.NoCrouch = MemoryPatch::createWithHex("libunity.so", 0x54A83A4, "00 00 80 D2 C0 03 5F D6");
 
-    DobbyHook((void *)getAbsoluteAddress("libunity.so", 0xC72FA74), (void *)&WeaponFireComponent_Instant_CreateBulletLine, (void **)&oWeaponFireComponent_Instant_CreateBulletLine);
-    DobbyHook((void *)getAbsoluteAddress("libunity.so", 0xC73BF7C), (void *)&WeaponFireComponent_Instant_CreateBulletProjectile, (void **)&oWeaponFireComponent_Instant_CreateBulletProjectile);
+    DobbyHook((void *)getAbsoluteAddress("libunity.so", 0xD5319D4), (void *)&WeaponFireComponent_Instant_CreateBulletLine, (void **)&oWeaponFireComponent_Instant_CreateBulletLine);
+    DobbyHook((void *)getAbsoluteAddress("libunity.so", 0xD53DA64), (void *)&WeaponFireComponent_Instant_CreateBulletProjectile, (void **)&oWeaponFireComponent_Instant_CreateBulletProjectile);
 
     InitializeAllHooks();
+    BlueprintEquipment::Install();
+    InstallMythicAttachmentCollectorsFresh(m_unity);
+    RequestNativeFeatureInit();
+    RequestTriggerInitialization();
     TryInitEglBridge();
 }
 

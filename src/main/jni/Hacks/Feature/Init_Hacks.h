@@ -155,6 +155,14 @@ sColorsESPBOT sColorsESPBOT{0};
     struct sExtraMenu {
 		bool ClearDisplay;
 		bool HideRecording;
+		bool NoCrouch;
+		bool NoSlideFatigue;
+		bool NoSprintFire;
+		bool FastPickup = false;
+		float PickupRange = 1.f;
+		float HitboxScale = 1.f;
+		bool Attachment;
+		bool Blueprints;
 		bool ResetGuest;
 		bool RedWallhack;
     	bool Spread;

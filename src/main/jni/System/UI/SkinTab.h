@@ -378,10 +378,10 @@ inline void CharSkin(const charInfo &skin) {
         itemFields->FxAssetID = skin.charRes[0];
         itemFields->InventoryModelID = skin.charRes[1];
         itemFields->ModelAssetIDRaw = skin.charRes[2];
-        itemFields->UIMiniSpriteName = skin.charRes2[0];
-        itemFields->UISmallSpriteName = skin.charRes2[1];
-        itemFields->UISpriteName = skin.charRes2[2];
-        itemFields->UISquareSpriteName = skin.charRes2[3];
+        itemFields->UIMiniSpriteNameIndex = (uint16_t)(uintptr_t)skin.charRes2[0];
+        itemFields->UISmallSpriteNameIndex = (uint16_t)(uintptr_t)skin.charRes2[1];
+        itemFields->UISpriteNameIndex = (uint16_t)(uintptr_t)skin.charRes2[2];
+        itemFields->UISquareSpriteNameIndex = (uint16_t)(uintptr_t)skin.charRes2[3];
     }
 
     for (auto roles : RoleConfConfigInstance) {
@@ -413,6 +413,82 @@ inline void CharSkin(const charInfo &skin) {
         packfields->HandEffectUI = skin.charPack[3];
         packfields->LoadingFrame = skin.charPack[4];
         packfields->KillStreakSkinID = skin.charPack[5];
+    }
+}
+
+
+inline void ApplyWeaponSkin(const itemInfo &getitem) {
+    const int baseID = getitem.WeaponConf[0];
+    const int extraID = getitem.WeaponExtra[0];
+    const int skinID = getitem.WeaponConf[2];
+    const int itemID = getitem.Item2Inventory[0];
+    const int lootID = getitem.Item2Inventory[3];
+    void *selectedName = nullptr;
+    for (auto *conf : weaponConfInstance) {
+        if (!conf) continue;
+        const auto *fields = reinterpret_cast<const WeaponConfFields *>(
+            static_cast<const unsigned char *>(conf) + 0x20);
+        if (fields->ID == static_cast<uint32_t>(skinID)) { selectedName = fields->LOCID_Name; break; }
+    }
+    ApplyMythicAttachments({baseID, extraID, skinID, itemID, lootID}, getitem.mythicAttach);
+    InstallMythicAttachmentRuntimeFresh(m_unity);
+    for (auto item : itemInventoryInstance) {
+        if (!item) continue;
+        item2Fields = (Item2InventoryFields *)((uintptr_t)item + 0x20);
+        if (item2Fields->ItemID == getitem.Item2Inventory[0] || item2Fields->ItemID == getitem.Item2Inventory[3]) {
+            item2Fields->WeaponAssetGroupID = getitem.Item2Inventory[1];
+            item2Fields->WeaponIconID = getitem.Item2Inventory[2];
+        }
+    }
+    for (auto conf : weaponConfInstance) {
+        if (!conf) continue;
+        weaponconfFields = (WeaponConfFields *)((uintptr_t)conf + 0x20);
+        if (baseID == weaponconfFields->ID || extraID == weaponconfFields->ID ||
+            skinID == weaponconfFields->ID || itemID == weaponconfFields->ID ||
+            lootID == weaponconfFields->ID) {
+            weaponconfFields->DefWeaponSkinID = getitem.WeaponConf[2];
+            weaponconfFields->DefaultKillBrocast = getitem.WeaponConf[3];
+            weaponconfFields->ExternalUnVisible = true;
+            if (selectedName) weaponconfFields->LOCID_Name = selectedName;
+            if (baseID == weaponconfFields->ID) weaponconfFields->ColorID = getitem.WeaponConf[1];
+        }
+    }
+    KillDecorations::RegisterWeapon(baseID, skinID, getitem.Item2Inventory[2],
+        {baseID, extraID, itemID, lootID}, getitem.WeaponConf[1] == 5, getitem.WeaponConf[3]);
+    if (getitem.WeaponExtra[4] > 0) {
+        activeKillEffects[baseID] = getitem.WeaponExtra[4];
+        activeKillEffects[extraID] = getitem.WeaponExtra[4];
+        activeKillEffects[skinID] = getitem.WeaponExtra[4];
+        activeKillEffects[itemID] = getitem.WeaponExtra[4];
+        activeKillEffects[lootID] = getitem.WeaponExtra[4];
+        if (getitem.killIcon > 0) {
+            activeKillEffects[baseID] = getitem.killIcon;
+            activeKillEffects[skinID] = getitem.killIcon;
+        }
+    }
+    for (auto extra : weaponExtraInstance) {
+        if (!extra) continue;
+        weaponextraFields = (WeaponConfExtraFields *)((uintptr_t)extra + 0x10);
+        if (weaponextraFields->ID == baseID || weaponextraFields->ID == extraID ||
+            weaponextraFields->ID == skinID || weaponextraFields->ID == itemID ||
+            weaponextraFields->ID == lootID) {
+            if (getitem.itemName.find("[MYTHIC]") != std::string::npos ||
+                getitem.itemName.find("[M]") != std::string::npos) {
+                weaponextraFields->DefaultMythicArmor = getitem.WeaponExtra[1];
+                if (getitem.itemName.find("AK117 - Memento Mori") != std::string::npos)
+                    weaponextraFields->DefaultMythicSig = getitem.WeaponExtra[2];
+            }
+            weaponextraFields->DefaultDeadReplayEffectId = getitem.WeaponExtra[3];
+            weaponextraFields->DefaultKillEffectId = getitem.WeaponExtra[4];
+        }
+    }
+    for (auto asset : weaponAssetGroupInstance) {
+        if (!asset) continue;
+        weaponAssetFields = (WeaponAssetGroupFields *)((uintptr_t)asset + 0x40);
+        if (weaponAssetFields->Id == getitem.WeaponAsset[0] &&
+            getitem.WeaponAsset[1] / 10 == getitem.WeaponAsset[2] / 10 &&
+            getitem.WeaponAsset[1] > 0)
+            weaponAssetFields->FireEffectGroupID = getitem.WeaponAsset[1];
     }
 }
 
@@ -606,7 +682,10 @@ inline void SkinContent(int categoryIndex) {
             found = true;
             char rowId[48] = {};
             std::snprintf(rowId, sizeof(rowId), "weapon_%d", i);
-            SkinRow(rowId, item.itemName, &sBool[item.itemName]);
+            {
+                const bool changed = SkinRow(rowId, item.itemName, &sBool[item.itemName]);
+                if (changed && sBool[item.itemName]) ApplyWeaponSkin(item);
+            }
         }
     } else {
         for (int i = 0; i < (int)charData.size(); ++i) {

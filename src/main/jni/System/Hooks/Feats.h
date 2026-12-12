@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <string>
+#include <cstring>
+#include "../../BlueprintTierFilter.h"
 
 extern bool SnowB;
 extern float SnowBsize;
@@ -54,7 +56,7 @@ inline float get_FireInterval(void * instance) {
 inline float (*orig_get_DelaySprintFire)(void *) = nullptr;
 inline float get_DelaySprintFire(void * instance) {
     if (instance != NULL) {
-        if (Config.ExtraMenu.Fire) {
+        if (Config.ExtraMenu.NoSprintFire || Config.ExtraMenu.Fire) {
             return 0.00001f;
         }
     }
@@ -313,48 +315,76 @@ inline float DisperseBase(void * instance) {
     return orig_DisperseBase(instance);
 }
 
+
+inline bool (*orig_IsUnlocked)(void *instance) = nullptr;
+inline bool IsUnlocked(void *instance) {
+    if (instance && Config.ExtraMenu.Blueprints) {
+        if (BlueprintTierFilter::GetMask() == 0) return true;
+        const auto* bytes = static_cast<const unsigned char*>(instance);
+        if (Tools::IsPtrValid(instance) &&
+            Tools::IsPtrValid(const_cast<unsigned char*>(bytes + 0x24))) {
+            uint32_t baseId = 0;
+            uint32_t blueprintId = 0;
+            std::memcpy(&baseId, bytes + 0x20, sizeof(baseId));
+            std::memcpy(&blueprintId, bytes + 0x24, sizeof(blueprintId));
+            if (baseId != 0 && blueprintId != 0 && baseId != blueprintId &&
+                BlueprintTierFilter::Allows(blueprintId)) return true;
+        }
+    }
+    return orig_IsUnlocked ? orig_IsUnlocked(instance) : false;
+}
+
+inline bool (*orig_IsWeaponAttachmentUnlock)(void *instance) = nullptr;
+inline bool IsWeaponAttachmentUnlock(void *instance) {
+    if (instance != NULL && Config.ExtraMenu.Attachment) return true;
+    return orig_IsWeaponAttachmentUnlock ? orig_IsWeaponAttachmentUnlock(instance) : false;
+}
+
 inline void InitializeAllHooks() {
 
-    HOOK_LIB("libunity.so", "0x6A92F44", GetAssitAimSpeed, orig_GetAssitAimSpeed);
+    HOOK_LIB("libunity.so", "0x66BD7F0", GetAssitAimSpeed, orig_GetAssitAimSpeed);
 
-    HOOK_LIB("libunity.so", "0x4FCE5C0", hook_OnFlashBangExplode, orig_OnFlashBangExplode);
+    HOOK_LIB("libunity.so", "0x53BC2E8", hook_OnFlashBangExplode, orig_OnFlashBangExplode);
 
-    HOOK_LIB("libunity.so", "0x4F0C12C", get_FireBoltTime, orig_get_FireBoltTime);
-    HOOK_LIB("libunity.so", "0x4EEE778", get_FireInterval, orig_get_FireInterval);
-    HOOK_LIB("libunity.so", "0x4F25160", get_DelaySprintFire, orig_get_DelaySprintFire);
+    HOOK_LIB("libunity.so", "0x54AC7A0", get_FireBoltTime, orig_get_FireBoltTime);
+    HOOK_LIB("libunity.so", "0x548DF60", get_FireInterval, orig_get_FireInterval);
+    HOOK_LIB("libunity.so", "0x54C9924", get_DelaySprintFire, orig_get_DelaySprintFire);
 
-    DobbyHook((void*)getAbsoluteAddress("libunity.so", 0xA03E3E8), (void*)hooked_SetUltraFrameRateDeviceInfo, (void**)&orig_SetUltraFrameRateDeviceInfo);
+    DobbyHook((void*)getAbsoluteAddress("libunity.so", 0xAFAB394), (void*)hooked_SetUltraFrameRateDeviceInfo, (void**)&orig_SetUltraFrameRateDeviceInfo);
 
-    HOOK_LIB("libunity.so", "0x5006A0C", hook_GetMaxJumpHeight, orig_GetMaxJumpHeight);
+    HOOK_LIB("libunity.so", "0x53F7E7C", hook_GetMaxJumpHeight, orig_GetMaxJumpHeight);
 
-    HOOK_LIB("libunity.so", "0xBD1D5C4", SingleLineCheckPhysics, orig_SingleLineCheckPhysics);
+    // 0xD52E8E4 is owned by the adjustable hitbox module (System/Hooks/Hitbox.h).
 
-    HOOK_LIB("libunity.so", "0x85CAE48", OpenParachute, orig_OpenParachute);
+    HOOK_LIB("libunity.so", "0x5A88C48", OpenParachute, orig_OpenParachute);
 
-    HOOK_LIB("libunity.so", "0x4ED5724", get_ChangeClipTime, orig_get_ChangeClipTime);
+    HOOK_LIB("libunity.so", "0x54752F8", get_ChangeClipTime, orig_get_ChangeClipTime);
 
-    HOOK_LIB("libunity.so", "0x4ED49A4", get_AimingTime, orig_get_AimingTime);
+    HOOK_LIB("libunity.so", "0x5474160", get_AimingTime, orig_get_AimingTime);
 
-    HOOK_LIB("libunity.so", "0x4ED651C", get_EquipTime, orig_get_EquipTime);
+    HOOK_LIB("libunity.so", "0x54760F0", get_EquipTime, orig_get_EquipTime);
 
-    HOOK_LIB("libunity.so", "0x8CF23C8", get_IsInEM3Eye, orig_IsInEM3Eye);
-    HOOK_LIB("libunity.so", "0x8BBE7A8", GetAccDistance, orig_GetAccDistance);
+    HOOK_LIB("libunity.so", "0xA0B6018", get_IsInEM3Eye, orig_IsInEM3Eye);
+    HOOK_LIB("libunity.so", "0xB1A47DC", GetAccDistance, orig_GetAccDistance);
 
-    HOOK_LIB_NO_ORIG("libunity.so", "0xB7C2494", IsTutorialEnabled);
+    HOOK_LIB_NO_ORIG("libunity.so", "0xCCC3240", IsTutorialEnabled);
 
-    HOOK_LIB("libunity.so", "0x6171480", get_AccelerationForwardSpeedUp, orig_get_AccelerationForwardSpeedUp);
-    HOOK_LIB("libunity.so", "0x61714E4", get_MaxVelocityForwardSpeedUp, orig_get_MaxVelocityForwardSpeedUp);
+    HOOK_LIB("libunity.so", "0x5AB2784", get_AccelerationForwardSpeedUp, orig_get_AccelerationForwardSpeedUp);
+    HOOK_LIB("libunity.so", "0x5AB27E8", get_MaxVelocityForwardSpeedUp, orig_get_MaxVelocityForwardSpeedUp);
 
-    HOOK_LIB("libunity.so", "0x500DCA0", hooked_get_m_PhysSkisMaxSpeed, get_m_PhysSkisMaxSpeed);
+    HOOK_LIB("libunity.so", "0x53FE7FC", hooked_get_m_PhysSkisMaxSpeed, get_m_PhysSkisMaxSpeed);
 
-    HOOK_LIB("libunity.so", "0x4FB79B4", hooked_CalcFinalMoveScale, original_CalcFinalMoveScale);
+    HOOK_LIB("libunity.so", "0x53A5280", hooked_CalcFinalMoveScale, original_CalcFinalMoveScale);
 
-    HOOK_LIB("libunity.so", "0x4F98BAC", get_IsKineticArmor, orig_get_IsKineticArmor);
+    HOOK_LIB("libunity.so", "0x5385AC8", get_IsKineticArmor, orig_get_IsKineticArmor);
 
-    HOOK_LIB("libunity.so", "0xC733BE4", GetScaleRecoil, orig_GetScaleRecoil);
+    HOOK_LIB("libunity.so", "0xD535A6C", GetScaleRecoil, orig_GetScaleRecoil);
 
-    HOOK_LIB("libunity.so", "0xC731BB8", MinInaccuracy, orig_MinInaccuracy);
-    HOOK_LIB("libunity.so", "0xBD25930", MaxInaccuracy, orig_MaxInaccuracy);
-    HOOK_LIB("libunity.so", "0xC7402B0", DisperseBase, orig_DisperseBase);
+    HOOK_LIB("libunity.so", "0xD5339F8", MinInaccuracy, orig_MinInaccuracy);
+    HOOK_LIB("libunity.so", "0xD54187C", MaxInaccuracy, orig_MaxInaccuracy);
+    HOOK_LIB("libunity.so", "0xD541D2C", DisperseBase, orig_DisperseBase);
+
+    HOOK_LIB("libunity.so", "0x97CC1D0", IsUnlocked, orig_IsUnlocked);
+    HOOK_LIB("libunity.so", "0x9829E28", IsWeaponAttachmentUnlock, orig_IsWeaponAttachmentUnlock);
 
 }

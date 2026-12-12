@@ -5,6 +5,7 @@
 #include <ctime>
 
 #include "../../Substrate/json.hpp"
+#include "../../BlueprintTierFilter.h"
 
 std::string androidFilesDir = "/storage/emulated/0/Android/data/com.garena.game.codm/files/";
 
@@ -33,6 +34,15 @@ void SaveConfiguration(const std::string& filename) {
     config["ExtraMenu"]["HideRecording"] = Config.ExtraMenu.HideRecording;
     config["ExtraMenu"]["Diving"] = Config.ExtraMenu.Diving;
     config["ExtraMenu"]["Fire"] = Config.ExtraMenu.Fire;
+    config["ExtraMenu"]["NoSprintFire"] = Config.ExtraMenu.NoSprintFire;
+    config["ExtraMenu"]["NoCrouch"] = Config.ExtraMenu.NoCrouch;
+    config["ExtraMenu"]["NoSlideFatigue"] = Config.ExtraMenu.NoSlideFatigue;
+    config["ExtraMenu"]["FastPickup"] = Config.ExtraMenu.FastPickup;
+    config["ExtraMenu"]["PickupRange"] = Config.ExtraMenu.PickupRange;
+    config["ExtraMenu"]["HitboxScale"] = Config.ExtraMenu.HitboxScale;
+    config["ExtraMenu"]["Attachment"] = Config.ExtraMenu.Attachment;
+    config["ExtraMenu"]["Blueprints"] = Config.ExtraMenu.Blueprints;
+    config["ExtraMenu"]["BlueprintTiers"] = BlueprintTierFilter::GetMask();
     config["ExtraMenu"]["Hit"] = Config.ExtraMenu.Hit;
     config["ExtraMenu"]["Rpd"] = Config.ExtraMenu.Rpd;
     config["ExtraMenu"]["Parachute"] = Config.ExtraMenu.Parachute;
@@ -105,6 +115,15 @@ bool LoadConfiguration(const std::string& filename) {
             Config.ExtraMenu.Diving = config["ExtraMenu"]["Diving"].get<bool>();
             Config.ExtraMenu.Fire = config["ExtraMenu"]["Fire"].get<bool>();
             Config.ExtraMenu.Hit = config["ExtraMenu"]["Hit"].get<bool>();
+            if (config["ExtraMenu"].contains("NoSprintFire")) Config.ExtraMenu.NoSprintFire = config["ExtraMenu"].value("NoSprintFire", false);
+            if (config["ExtraMenu"].contains("NoCrouch")) Config.ExtraMenu.NoCrouch = config["ExtraMenu"].value("NoCrouch", false);
+            if (config["ExtraMenu"].contains("NoSlideFatigue")) Config.ExtraMenu.NoSlideFatigue = config["ExtraMenu"].value("NoSlideFatigue", false);
+            if (config["ExtraMenu"].contains("FastPickup")) Config.ExtraMenu.FastPickup = config["ExtraMenu"].value("FastPickup", false);
+            if (config["ExtraMenu"].contains("PickupRange")) Config.ExtraMenu.PickupRange = config["ExtraMenu"].value("PickupRange", 1.f);
+            if (config["ExtraMenu"].contains("HitboxScale")) Config.ExtraMenu.HitboxScale = config["ExtraMenu"].value("HitboxScale", 1.f);
+            if (config["ExtraMenu"].contains("Attachment")) Config.ExtraMenu.Attachment = config["ExtraMenu"].value("Attachment", false);
+            if (config["ExtraMenu"].contains("Blueprints")) Config.ExtraMenu.Blueprints = config["ExtraMenu"].value("Blueprints", false);
+            if (config["ExtraMenu"].contains("BlueprintTiers")) BlueprintTierFilter::SetMask(static_cast<int>(config["ExtraMenu"].value("BlueprintTiers", 0)));
             Config.ExtraMenu.Rpd = config["ExtraMenu"]["Rpd"].get<bool>();
             Config.ExtraMenu.Parachute = config["ExtraMenu"]["Parachute"].get<bool>();
             Config.ExtraMenu.Recoil = config["ExtraMenu"]["Recoil"].get<bool>();
