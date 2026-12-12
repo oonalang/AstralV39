@@ -211,40 +211,6 @@ inline bool AstralInput(const char *label, char *buf, size_t buf_size, const ImV
 
 } // namespace ImGui
 
-enum class SidebarSymbol { Font, Layers, Watch, Camo, Snowboard };
-
-struct SidebarItem {
-    const char *icon;
-    const char *label;
-    SidebarSymbol symbol = SidebarSymbol::Font;
-};
-
-static constexpr SidebarItem kSidebarItems[] = {
-    {ICON_FA_HOME, "HOME"},
-    {ICON_FA_EYE, "VISUAL"},
-    {ICON_FA_CROSSHAIRS, "AIMBOT"},
-    {ICON_FA_MICROCHIP, "MEMORY"},
-    {ICON_FA_TH_LIST, "WEAPON"},
-    {ICON_FA_USER, "CHARACTER"},
-    {"", "WATCH", SidebarSymbol::Watch},
-    {ICON_FA_CUBE, "DEADBOX"},
-    {ICON_FA_PLANE, "PLANE"},
-    {"", "CAMO", SidebarSymbol::Camo},
-    {"", "SNOWBOARD", SidebarSymbol::Snowboard},
-    {ICON_FA_ELLIPSIS_H, "MISC"},
-};
-
-inline int SidebarItemCount()
-{
-    return IM_ARRAYSIZE(kSidebarItems);
-}
-
-inline const char *SidebarLabelForPage(int page)
-{
-    const int index = ImClamp(page - 1, 0, SidebarItemCount() - 1);
-    return kSidebarItems[index].label;
-}
-
 inline std::string AndroidStaticString(const char *className, const char *fieldName, const char *fallback)
 {
     if (jvm == nullptr || className == nullptr || fieldName == nullptr)
@@ -471,297 +437,30 @@ inline void LoginWelcome(ImDrawList *draw, const ImVec2 &authMin, float authW, c
     draw->AddText(labelFont, 13.0f, ImVec2(authMin.x + (authW - subSize.x) * 0.5f, authMin.y + 80.0f), IM_COL32(150, 154, 172, 245), subtitle);
 }
 
-struct Geometry {
-    ImVec2 bodyMin;
-    ImVec2 bodyMax;
-    ImVec2 sidebarMin;
-    ImVec2 sidebarMax;
-    ImVec2 contentMin;
-    ImVec2 contentMax;
-    ImVec2 titleCardMin;
-    ImVec2 titleCardSize;
-    ImVec2 saveButtonMin;
-    ImVec2 loadButtonMin;
-    ImVec2 closeButtonMin;
-    ImVec2 actionButtonSize;
-    ImVec2 hostMin;
-    ImVec2 hostMax;
-    ImVec2 contentInnerMin;
-    ImVec2 contentInnerSize;
-    float footerHeight;
-};
-
-inline Geometry BuildGeometry(
-    const ImVec2 &windowPos,
-    const ImVec2 &windowSize,
-    float uiScale,
-    float outerPad,
-    float sidebarWidth,
-    float contentPad,
-    float headerHeight,
-    const ImVec2 &headerActionSize,
-    float headerActionGap)
-{
-    Geometry g{};
-    g.bodyMin = ImVec2(windowPos.x + outerPad, windowPos.y + outerPad);
-    g.bodyMax = ImVec2(windowPos.x + windowSize.x - outerPad, windowPos.y + windowSize.y - outerPad);
-    g.sidebarMin = g.bodyMin;
-    g.sidebarMax = ImVec2(g.sidebarMin.x + sidebarWidth, g.bodyMax.y);
-    g.contentMin = ImVec2(g.sidebarMax.x + contentPad, g.bodyMin.y);
-    g.contentMax = ImVec2(g.bodyMax.x, g.bodyMax.y);
-    g.titleCardMin = ImVec2(g.contentMin.x + 6.0f * uiScale, g.contentMin.y);
-    g.titleCardSize = ImVec2((g.contentMax.x - g.contentMin.x - 12.0f * uiScale) - (headerActionSize.x * 3.0f + headerActionGap * 2.0f + 14.0f * uiScale), headerHeight);
-    const float headerActionY = g.titleCardMin.y + (headerHeight - headerActionSize.y) * 0.5f;
-    const float headerActionX = g.contentMax.x - headerActionSize.x - 20.0f * uiScale;
-    g.saveButtonMin = ImVec2(headerActionX - (headerActionSize.x + headerActionGap) * 2.0f, headerActionY);
-    g.loadButtonMin = ImVec2(headerActionX - (headerActionSize.x + headerActionGap), headerActionY);
-    g.closeButtonMin = ImVec2(headerActionX, headerActionY);
-    g.actionButtonSize = headerActionSize;
-
-    const float contentGapBelowHeader = 12.0f * uiScale;
-    g.footerHeight = 34.0f * uiScale;
-    const float footerGap = 8.0f * uiScale;
-    g.hostMin = ImVec2(g.titleCardMin.x, g.titleCardMin.y + headerHeight + contentGapBelowHeader);
-    g.hostMax = ImVec2(g.contentMax.x - 6.0f * uiScale, g.contentMax.y - g.footerHeight - footerGap);
-    g.contentInnerMin = g.hostMin;
-    g.contentInnerSize = ImVec2(ImMax(0.0f, g.hostMax.x - g.hostMin.x), ImMax(0.0f, g.hostMax.y - g.hostMin.y));
-    return g;
-}
-
-inline void WindowShell(ImDrawList *draw, const ImVec2 &windowPos, const ImVec2 &windowSize, float uiScale)
-{
-    const float outerRounding = 12.0f * uiScale;
-    const float outerFrameThickness = 14.0f * uiScale;
-    const ImVec2 outerMin = windowPos;
-    const ImVec2 outerMax(windowPos.x + windowSize.x, windowPos.y + windowSize.y);
-    const ImVec2 innerSurfaceMin(windowPos.x + outerFrameThickness, windowPos.y + outerFrameThickness);
-    const ImVec2 innerSurfaceMax(outerMax.x - outerFrameThickness, outerMax.y - outerFrameThickness);
-    draw->AddRectFilled(outerMin, outerMax, IM_COL32(0, 0, 0, 128), outerRounding);
-    draw->AddRectFilled(innerSurfaceMin, innerSurfaceMax, IM_COL32(0, 0, 0, 246), outerRounding - 4.0f);
-    draw->AddRect(outerMin, outerMax, IM_COL32(0, 0, 0, 128), outerRounding, 0, 1.0f);
-}
-
-inline void HeaderTitle(ImDrawList *draw, const char *title, const ImVec2 &titleCardMin, const ImVec2 &titleCardSize, float uiScale)
-{
-    draw->AddRectFilled(titleCardMin, titleCardMin + titleCardSize, IM_COL32(0, 0, 0, 246), 11.0f * uiScale);
-    ImFont *headerFont = F50 ? F50 : (font::inter_semibold ? font::inter_semibold : ImGui::GetFont());
-    const float headerTextSize = (F50 ? 26.0f : headerFont->FontSize * 1.25f) * uiScale;
-    const ImVec2 headerText = headerFont->CalcTextSizeA(headerTextSize, FLT_MAX, 0.0f, title);
-    draw->AddText(headerFont, headerTextSize, ImVec2(titleCardMin.x + 18.0f * uiScale, titleCardMin.y + (titleCardSize.y - headerText.y) * 0.5f), IM_COL32(246, 240, 255, 255), title);
-}
-
-inline void SidebarBrand(ImDrawList *draw, const ImVec2 &sidebarMin, float sidebarWidth, float uiScale)
-{
-    ImFont *brandFont = F50 ? F50 : (font::inter_semibold ? font::inter_semibold : ImGui::GetFont());
-    const float brandSize = 27.0f * uiScale;
-    const float versionSize = 29.0f * uiScale;
-    const char *brandAccent = "AST";
-    const char *brandWhite = "RAL";
-    const char *version = "V39";
-    const ImVec2 brandAccentText = brandFont->CalcTextSizeA(brandSize, FLT_MAX, 0.0f, brandAccent);
-    const ImVec2 brandWhiteText = brandFont->CalcTextSizeA(brandSize, FLT_MAX, 0.0f, brandWhite);
-    const ImVec2 versionText = brandFont->CalcTextSizeA(versionSize, FLT_MAX, 0.0f, version);
-    const float centerX = sidebarMin.x + sidebarWidth * 0.5f;
-    const float brandX = centerX - (brandAccentText.x + brandWhiteText.x) * 0.5f;
-    draw->AddText(brandFont, brandSize, ImVec2(brandX, sidebarMin.y + 30.0f * uiScale), Theme::GetAccentU32(), brandAccent);
-    draw->AddText(brandFont, brandSize, ImVec2(brandX + brandAccentText.x, sidebarMin.y + 30.0f * uiScale), IM_COL32(255, 255, 255, 255), brandWhite);
-    draw->AddText(brandFont, versionSize, ImVec2(centerX - versionText.x * 0.5f, sidebarMin.y + 64.0f * uiScale), IM_COL32(255, 255, 255, 255), version);
-}
-
-inline bool HeaderAction(
-    ImDrawList *draw,
-    const char *id,
-    const char *icon,
-    const char *label,
-    const ImVec2 &p,
-    const ImVec2 &size,
-    ImU32 fill,
-    ImU32 border,
-    ImU32 textColor,
-    float uiScale,
-    ImFont *headerFont)
-{
-    ImGui::SetCursorScreenPos(p);
-    ImGui::InvisibleButton(id, size);
-    const bool hovered = ImGui::IsItemHovered();
-    const bool held = ImGui::IsItemActive();
-    const bool clicked = ImGui::IsItemClicked();
-    ImU32 actualFill = fill;
-    if (hovered) actualFill = IM_COL32(19, 19, 22, 255);
-    if (held) actualFill = IM_COL32(28, 24, 34, 255);
-    draw->AddRectFilled(p, p + size, actualFill, 7.0f * uiScale);
-    draw->AddRect(p, p + size, border, 7.0f * uiScale, 0, 1.0f);
-    ImFont *iconFont = F107 ? F107 : headerFont;
-    ImFont *textFont = F50 ? F50 : (font::inter_semibold ? font::inter_semibold : ImGui::GetFont());
-    const float iconSize = (F107 ? 14.0f : 12.0f) * uiScale;
-    const float labelSize = (F50 ? 15.0f : textFont->FontSize * 0.86f) * uiScale;
-    const ImVec2 iconText = iconFont->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, icon);
-    const ImVec2 labelText = textFont->CalcTextSizeA(labelSize, FLT_MAX, 0.0f, label);
-    const float groupW = iconText.x + 9.0f * uiScale + labelText.x;
-    const float x = p.x + (size.x - groupW) * 0.5f;
-    draw->AddText(iconFont, iconSize, ImVec2(x, p.y + (size.y - iconText.y) * 0.5f), textColor, icon);
-    draw->AddText(textFont, labelSize, ImVec2(x + iconText.x + 9.0f * uiScale, p.y + (size.y - labelText.y) * 0.5f), textColor, label);
-    return clicked;
-}
-
-inline bool HeaderAction(
-    ImDrawList *draw,
-    const char *icon,
-    const char *label,
-    const ImVec2 &buttonMin,
-    const ImVec2 &buttonSize,
-    ImU32 fill,
-    ImU32 border,
-    ImU32 text,
-    float uiScale,
-    ImFont *fontFace)
-{
-    char id[64] = {};
-    std::snprintf(id, sizeof(id), "header_%s", label ? label : "action");
-    return HeaderAction(draw, id, icon, label, buttonMin, buttonSize, fill, border, text, uiScale, fontFace);
-}
-
-// The embedded font lacks several sidebar glyphs. Keep these shapes in menu units.
-inline void DrawSidebarIcon(ImDrawList *draw, const SidebarItem &item, ImVec2 center, float scale, ImU32 ink)
-{
-    auto p = [&](float x, float y) { return center + ImVec2(x, y) * scale; };
-    auto line = [&](float x, float y, float u, float v) {
-        draw->AddLine(p(x, y), p(u, v), ink, 1.6f * scale);
-    };
-    switch (item.symbol) {
-    case SidebarSymbol::Layers:
-        for (int y : {-4, 0, 4}) {
-            line(-8, y, 0, y + 4);
-            line(0, y + 4, 8, y);
-        }
-        line(-8, -4, 0, -8);
-        line(0, -8, 8, -4);
-        break;
-    case SidebarSymbol::Watch:
-        draw->AddRect(p(-5, -5), p(5, 5), ink, 3 * scale, 0, 1.6f * scale);
-        line(-3, -7, 3, -7);
-        line(-3, 7, 3, 7);
-        line(0, -3, 0, 0);
-        line(0, 0, 2, 1);
-        break;
-    case SidebarSymbol::Camo:
-        for (int y : {-7, 1})
-            for (int x : {-7, 1})
-                draw->AddRectFilled(p(x, y), p(x + 6, y + 6), ink, 1.5f * scale);
-        break;
-    case SidebarSymbol::Snowboard:
-        draw->AddCircle(p(-4, 5), 3 * scale, ink, 16, 1.5f * scale);
-        draw->AddCircle(p(4, -5), 3 * scale, ink, 16, 1.5f * scale);
-        line(-6.4f, 3.2f, 1.6f, -6.8f);
-        line(-1.6f, 6.8f, 6.4f, -3.2f);
-        break;
-    case SidebarSymbol::Font: {
-        ImFont *font = F107 ? F107 : ImGui::GetFont();
-        const float size = 17.f * scale;
-        const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.f, item.icon);
-        draw->AddText(font, size, center - extent * .5f, ink, item.icon);
-        break;
-    }
-    }
-}
-
-inline bool SidebarButton(
-    ImDrawList *draw,
-    const char *id,
-    const SidebarItem &item,
-    const ImVec2 &buttonMin,
-    const ImVec2 &buttonSize,
-    bool active,
-    float uiScale)
-{
-    ImGui::SetCursorScreenPos(buttonMin);
-    ImGui::InvisibleButton(id, buttonSize);
-    const bool hovered = ImGui::IsItemHovered();
-    const bool clicked = ImGui::IsItemClicked();
-    const ImVec2 buttonMax(buttonMin.x + buttonSize.x, buttonMin.y + buttonSize.y);
-    if (active || hovered) {
-        draw->AddRectFilled(buttonMin, buttonMax, active ? Theme::GetAccentU32(0.95f) : IM_COL32(28, 22, 38, 170), 9.0f * uiScale);
-    }
-    const ImU32 ink = active ? IM_COL32_WHITE : IM_COL32(208, 196, 230, 235);
-    const ImVec2 center(buttonMin.x + 21.f * uiScale, buttonMin.y + buttonSize.y * .5f);
-    DrawSidebarIcon(draw, item, center, uiScale, ink);
-    ImFont *labelFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float labelSize = labelFont->FontSize * 0.86f * uiScale;
-    const char *label = item.label;
-    const ImVec2 labelText = labelFont->CalcTextSizeA(labelSize, FLT_MAX, 0.0f, label);
-    draw->AddText(labelFont, labelSize, ImVec2(buttonMin.x + 42.0f * uiScale, buttonMin.y + (buttonSize.y - labelText.y) * 0.5f), active ? IM_COL32(255, 255, 255, 255) : IM_COL32(198, 180, 226, 230), label);
-    return clicked;
-}
-
-inline void SidebarNavigation(ImDrawList *draw, ImVec2 minPos, ImVec2 maxPos,
-                              float scale, int &page, bool &expanded)
-{
-    constexpr int firstSkin = 5, lastSkin = 11;
-    constexpr SidebarItem group{"", "Skins", SidebarSymbol::Layers};
-    const int rows = SidebarItemCount() - (lastSkin - firstSkin) +
-                     (expanded ? lastSkin - firstSkin + 1 : 0);
-    const float gap = (expanded ? 3.f : 8.f) * scale;
-    float y = minPos.y + 116.f * scale;
-    const float bottom = maxPos.y - 126.f * scale; // eight units above the status card
-    const float height = ImMin(39.f * scale, (bottom - y - (rows - 1) * gap) / rows);
-    const float inset = 12.f * scale;
-    bool toggle = false;
-    auto button = [&](const SidebarItem &item, int id, bool nested, bool active) {
-        const float x = minPos.x + inset + (nested ? 12.f * scale : 0.f);
-        const ImVec2 size(maxPos.x - inset - x, height);
-        ImGui::PushID(id);
-        const bool clicked = SidebarButton(draw, "##nav", item, ImVec2(x, y), size, active, scale);
-        ImGui::PopID();
-        y += height + gap;
-        return clicked;
-    };
-    for (int id = 1; id <= SidebarItemCount(); ++id) {
-        if (id == firstSkin) {
-            const ImVec2 tip(maxPos.x - inset - 16.f * scale, y + height * .5f);
-            toggle = button(group, 0, false, !expanded && page >= firstSkin && page <= lastSkin);
-            const float d = 4.f * scale;
-            const float sign = expanded ? -1.f : 1.f;
-            for (float side : {-1.f, 1.f})
-                draw->AddLine(tip + ImVec2(side*d, -sign*d*.5f), tip + ImVec2(0, sign*d*.5f),
-                              IM_COL32_WHITE, 1.6f * scale);
-        }
-        const bool nested = id >= firstSkin && id <= lastSkin;
-        if (nested && !expanded) continue;
-        if (button(kSidebarItems[id-1], id, nested, page == id)) page = id;
-    }
-    // Change the visible row count only after the current layout is complete.
-    if (toggle) expanded = !expanded;
-}
-
-inline void SidebarStatus(ImDrawList *draw, const ImVec2 &sidebarMin, const ImVec2 &sidebarMax, float uiScale)
-{
-    const ImVec2 statusMin(sidebarMin.x + 12.0f * uiScale, sidebarMax.y - 118.0f * uiScale);
-    const ImVec2 statusMax(sidebarMax.x - 12.0f * uiScale, sidebarMax.y - 16.0f * uiScale);
-    draw->AddRectFilled(statusMin, statusMax, IM_COL32(0x11, 0x11, 0x11, 250), 7.0f * uiScale);
-    draw->AddRect(statusMin, statusMax, IM_COL32(0x20, 0x21, 0x23, 255), 7.0f * uiScale, 0, 1.0f);
-    draw->AddCircleFilled(ImVec2(statusMin.x + 20.0f * uiScale, statusMin.y + 25.0f * uiScale), 6.0f * uiScale, IM_COL32(78, 230, 83, 255), 16);
-    ImFont *statusFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    draw->AddText(statusFont, statusFont->FontSize * 0.76f * uiScale, ImVec2(statusMin.x + 32.0f * uiScale, statusMin.y + 15.0f * uiScale), IM_COL32(78, 230, 83, 255), "STATUS");
-    draw->AddText(statusFont, statusFont->FontSize * 0.72f * uiScale, ImVec2(statusMin.x + 14.0f * uiScale, statusMin.y + 45.0f * uiScale), IM_COL32(78, 230, 83, 255), "Undetected");
-    draw->AddText(statusFont, statusFont->FontSize * 0.72f * uiScale, ImVec2(statusMin.x + 14.0f * uiScale, statusMin.y + 68.0f * uiScale), IM_COL32(190, 190, 200, 235), "Last Update: Today");
-}
-
-inline void Card(const char *icon, const char *label, const char *value, const char *hint, ImU32 color)
+inline void Card(const char *icon, const char *value, const char *hint, ImU32 color)
 {
     ImDrawList *draw = ImGui::GetWindowDrawList();
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x;
     ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const ImVec2 circle(p.x + 45.0f, p.y + 42.0f);
-    draw->AddCircleFilled(circle, 30.0f, ImAlphaBlendColors(IM_COL32(20, 20, 26, 255), color & IM_COL32(255, 255, 255, 130)), 36);
-    const float iconSize = F107 ? 24.0f : 20.0f;
-    const ImVec2 iconText = iconFont->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, icon);
-    draw->AddText(iconFont, iconSize, circle - iconText * 0.5f, IM_COL32(235, 235, 242, 255), icon);
-    draw->AddText(textFont, textFont->FontSize * 0.92f, ImVec2(p.x + 88.0f, p.y + 20.0f), IM_COL32(235, 235, 242, 255), label);
-    draw->AddText(textFont, textFont->FontSize * 0.90f, ImVec2(p.x + 88.0f, p.y + 47.0f), Theme::GetAccentTintU32(1.0f, 0.95f), value);
-    draw->AddText(textFont, textFont->FontSize * 0.78f, ImVec2(p.x + 88.0f, p.y + 72.0f), IM_COL32(172, 176, 188, 245), hint);
-    ImGui::Dummy(ImVec2(w, 105.0f));
+    const float scale = c::scale / 1.15f;
+    const float cardHeight = ImMin(78.f * scale, ImGui::GetContentRegionAvail().y);
+    const float centerY = p.y + cardHeight * .5f;
+    const ImVec2 mark(p.x + 24.f * scale, centerY);
+    const ImVec2 half = ImVec2(18.f, 18.f) * scale;
+    draw->AddRectFilled(mark - half, mark + half, IM_COL32(28, 26, 30, 255), 5.f);
+    draw->AddRect(mark - half, mark + half, color & IM_COL32(255, 255, 255, 115), 5.f);
+    const float iconSize = (F107 ? 18.f : 15.f) * scale;
+    const ImVec2 iconText = iconFont->CalcTextSizeA(iconSize, FLT_MAX, 0.f, icon);
+    draw->AddText(iconFont, iconSize, mark - iconText * .5f, color, icon);
+
+    const float left = p.x + 57.f * scale;
+    draw->PushClipRect(ImVec2(left, p.y), ImVec2(p.x + w, p.y + cardHeight), true);
+    draw->AddText(textFont, 18.f * scale, ImVec2(left, centerY - 17.f * scale), IM_COL32(239, 235, 240, 255), value);
+    draw->AddText(textFont, 11.5f * scale, ImVec2(left, centerY + 7.f * scale), IM_COL32(175, 169, 181, 255), hint);
+    draw->PopClipRect();
+    ImGui::Dummy(ImVec2(w, cardHeight));
 }
 
 inline void Info(const char *label, const char *value, ImU32 valueColor = 0, const char *icon = nullptr)
@@ -771,14 +470,15 @@ inline void Info(const char *label, const char *value, ImU32 valueColor = 0, con
     const float w = ImGui::GetContentRegionAvail().x;
     ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float rowH = 26.0f;
+    const float scale = c::scale / 1.15f;
+    const float rowH = 20.f * scale;
     if (icon && icon[0]) {
-        draw->AddText(iconFont, F107 ? 12.0f : 10.0f, ImVec2(p.x + 4.0f, p.y + 5.0f), Theme::GetAccentTintU32(0.9f, 0.8f), icon);
+        draw->AddText(iconFont, (F107 ? 12.0f : 10.0f) * scale, ImVec2(p.x + 4.0f * scale, p.y + 3.0f * scale), Theme::GetAccentTintU32(0.9f, 0.8f), icon);
     }
-    draw->AddText(textFont, textFont->FontSize * 0.82f, ImVec2(p.x + 24.0f, p.y + 5.0f), IM_COL32(178, 181, 194, 245), label);
+    draw->AddText(textFont, textFont->FontSize * 0.82f * scale, ImVec2(p.x + 24.0f * scale, p.y + 3.0f * scale), IM_COL32(178, 181, 194, 245), label);
     const ImU32 actualValueColor = valueColor ? valueColor : IM_COL32(210, 217, 232, 255);
-    const ImVec2 valueSize = textFont->CalcTextSizeA(textFont->FontSize * 0.82f, FLT_MAX, 0.0f, value);
-    draw->AddText(textFont, textFont->FontSize * 0.82f, ImVec2(p.x + w - valueSize.x - 8.0f, p.y + 5.0f), actualValueColor, value);
+    const ImVec2 valueSize = textFont->CalcTextSizeA(textFont->FontSize * 0.82f * scale, FLT_MAX, 0.0f, value);
+    draw->AddText(textFont, textFont->FontSize * 0.82f * scale, ImVec2(p.x + w - valueSize.x - 8.0f * scale, p.y + 3.0f * scale), actualValueColor, value);
     ImGui::Dummy(ImVec2(w, rowH));
 }
 
@@ -790,9 +490,7 @@ inline void Accent()
     const ImVec2 size(w, 43.0f);
     ImGui::InvisibleButton("##accent_color_row", size);
     if (ImGui::IsItemClicked()) {
-        Theme::g_menuHue += 0.08f;
-        if (Theme::g_menuHue > 1.0f) Theme::g_menuHue -= 1.0f;
-        Theme::ApplyAccentFromHue();
+        Theme::CycleAccent();
     }
     ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
     ImFont *textFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
@@ -847,7 +545,7 @@ inline void VisualPreview(bool box, bool skeleton, bool health, bool name, bool 
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const ImVec2 size = ImGui::GetContentRegionAvail();
     const ImVec2 max = p + size;
-    draw->AddRectFilled(p, max, IM_COL32(18, 20, 25, 225), 4.0f);
+    draw->AddRectFilled(p, max, IM_COL32(15, 14, 17, 255), 4.0f);
     for (float x = p.x; x < max.x; x += 18.0f) draw->AddLine(ImVec2(x, p.y), ImVec2(x, max.y), IM_COL32(255, 255, 255, 12));
     for (float y = p.y; y < max.y; y += 18.0f) draw->AddLine(ImVec2(p.x, y), ImVec2(max.x, y), IM_COL32(255, 255, 255, 12));
 
@@ -861,6 +559,14 @@ inline void VisualPreview(bool box, bool skeleton, bool health, bool name, bool 
     const float groupH = labelH * 2.0f + labelGap * 2.0f + bodyH;
     const float groupTop = p.y + ImMax(topPad, (size.y - groupH) * 0.5f);
     const ImVec2 center((p.x + max.x) * 0.5f, groupTop + labelH + labelGap + bodyH * 0.5f);
+    draw->AddLine(ImVec2(center.x, p.y), ImVec2(center.x, max.y), IM_COL32(150, 141, 155, 50));
+    draw->AddLine(ImVec2(p.x, center.y), ImVec2(max.x, center.y), IM_COL32(150, 141, 155, 50));
+    const float radius = ImMin(size.y * .36f, size.x * .28f);
+    for (int i = 0; i < 36; ++i) {
+        const float angle = (2.f * IM_PI / 36.f) * i;
+        const ImVec2 tick(ImCos(angle), ImSin(angle));
+        draw->AddCircleFilled(center + tick * radius, .85f, IM_COL32(165, 154, 171, 94), 6);
+    }
     const ImVec2 boxMin(center.x - bodyW * 0.5f, center.y - bodyH * 0.5f);
     const ImVec2 boxMax(center.x + bodyW * 0.5f, center.y + bodyH * 0.5f);
 
@@ -894,29 +600,6 @@ inline void VisualPreview(bool box, bool skeleton, bool health, bool name, bool 
     ImGui::Dummy(size);
 }
 
-inline void Footer(ImDrawList *draw, const ImVec2 &contentMin, const ImVec2 &contentMax, float footerHeight, float uiScale)
-{
-    const ImVec2 footerMin(contentMin.x + 6.0f * uiScale, contentMax.y - footerHeight);
-    const ImVec2 footerMax(contentMax.x - 6.0f * uiScale, contentMax.y);
-    draw->AddRectFilled(footerMin, footerMax, IM_COL32(0, 0, 0, 246), 8.0f * uiScale);
-    ImFont *footerIconFont = F107 ? F107 : ImGui::GetFont();
-    ImFont *footerFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float footerIconSize = (F107 ? 15.0f : 13.0f) * uiScale;
-    const float footerTextSize = footerFont->FontSize * 0.88f * uiScale;
-    const std::string expiryText = "Expiry: " + ExpiryLabel();
-    draw->AddText(footerIconFont, footerIconSize, ImVec2(footerMin.x + 16.0f * uiScale, footerMin.y + 9.0f * uiScale), IM_COL32(185, 186, 192, 255), ICON_FA_CLOCK);
-    draw->AddText(footerFont, footerTextSize, ImVec2(footerMin.x + 38.0f * uiScale, footerMin.y + 8.0f * uiScale), IM_COL32(185, 186, 192, 255), expiryText.c_str());
-    std::time_t now = std::time(nullptr);
-    std::tm localTime{};
-    localtime_r(&now, &localTime);
-    char timeBuffer[64] = {};
-    std::strftime(timeBuffer, sizeof(timeBuffer), "Time: %I:%M:%S %p", &localTime);
-    ImVec2 timeSize = footerFont->CalcTextSizeA(footerTextSize, FLT_MAX, 0.0f, timeBuffer);
-    const float timeX = footerMax.x - timeSize.x - 20.0f * uiScale;
-    draw->AddText(footerIconFont, footerIconSize, ImVec2(timeX - 24.0f * uiScale, footerMin.y + 9.0f * uiScale), IM_COL32(185, 186, 192, 255), ICON_FA_CLOCK);
-    draw->AddText(footerFont, footerTextSize, ImVec2(timeX, footerMin.y + 8.0f * uiScale), IM_COL32(185, 186, 192, 255), timeBuffer);
-}
-
 struct HomeLayout {
     float gap;
     float cardH;
@@ -940,11 +623,11 @@ inline HomeLayout HomeGrid(const ImVec2 &contentRegion, float uiScale)
 {
     HomeLayout layout{};
     layout.gap = 12.0f * uiScale;
-    layout.cardH = 150.0f * uiScale;
+    layout.cardH = 108.f * uiScale;
     layout.cardW = ImMax(1.0f, (contentRegion.x - layout.gap * 2.0f) / 3.0f);
-    layout.middleH = 242.0f * uiScale;
+    layout.middleH = 204.f * uiScale;
     layout.colW = ImMax(1.0f, (contentRegion.x - layout.gap) * 0.5f);
-    layout.bottomH = ImMax(146.0f * uiScale, contentRegion.y - layout.cardH - layout.middleH - layout.gap * 2.0f - 4.0f * uiScale);
+    layout.bottomH = ImMax(1.f, contentRegion.y - layout.cardH - layout.middleH - 2.f * layout.gap);
     layout.cardSize = ImVec2(layout.cardW, layout.cardH);
     layout.middleSize = ImVec2(layout.colW, layout.middleH);
     layout.bottomSize = ImVec2(layout.colW, layout.bottomH);
@@ -1012,8 +695,8 @@ inline MemoryLayout MemoryGrid(float childWidth, float childHeight, float column
     layout.left = base.left;
     layout.right = base.right;
     layout.size = base.size;
-    layout.battleH = 218.0f;
-    layout.sliderH = ImMax(150.0f, childHeight - layout.battleH - columnGap);
+    layout.battleH = childHeight * .44f;
+    layout.sliderH = ImMax(1.f, childHeight - layout.battleH - columnGap);
     layout.battlePos = layout.right;
     layout.sliderPos = ImVec2(layout.right.x, layout.right.y + layout.battleH + columnGap);
     return layout;
@@ -1032,8 +715,8 @@ inline MiscLayout MiscGrid(const ImVec2 &contentRegion, float childHeight, float
 {
     MiscLayout layout{};
     layout.gap = 8.0f * uiScale;
-    layout.leftW = ImMax(310.0f * uiScale, contentRegion.x * 0.49f);
-    layout.rightW = ImMax(260.0f * uiScale, contentRegion.x - layout.leftW - layout.gap);
+    layout.leftW = ImMax(1.f, (contentRegion.x - layout.gap) * .52f);
+    layout.rightW = ImMax(1.f, contentRegion.x - layout.leftW - layout.gap);
     layout.height = childHeight;
     layout.leftPos = ImGui::GetCursorScreenPos();
     layout.rightPos = ImVec2(layout.leftPos.x + layout.leftW + layout.gap, layout.leftPos.y);

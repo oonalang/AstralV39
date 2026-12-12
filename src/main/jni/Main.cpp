@@ -63,7 +63,7 @@ bool isJumpAdjustmentEnabled = false;
 float jumpHeightMultiplier = 1.0f;
 bool RedWallhackShow = false;
 char logintext[4096];
-float menu[4] = {0x88 / 255.0f, 0x5B / 255.0f, 0xCE / 255.0f, 1.0f};
+float menu[4] = {241.f / 255.f, 91.f / 255.f, 108.f / 255.f, 1.f};
 
 float g_LastLogoOpacity = 1.0f;
 float g_LastLogoSize = 1.0f;
@@ -82,6 +82,7 @@ using namespace std;
 
 #include "Includes/Includes.h"
 #include "ImGui/imgui_core.h"
+#include "ImGui/orbit_artwork.h"
 
 ImFont* F50 = nullptr;
 ImFont* F107 = nullptr;
@@ -213,9 +214,7 @@ static int g_TouchH = 0;
 static std::unique_ptr<ImDrawList> g_EspFrame;
 static int g_EspFrameWidth = 0;
 static int g_EspFrameHeight = 0;
-static constexpr float kMenuBaseWidth = 1040.0f;
-static constexpr float kMenuBaseHeight = 814.0f;
-static constexpr float kMenuLayoutHeight = 760.0f;
+static orbit_menu::Portrait orbitPortrait;
 
 static void StartClipboardTask()
 {
@@ -432,10 +431,9 @@ static float GetMenuScale(int displayWidth, int displayHeight)
     const float responsive = std::max(1.0f, std::min(edge / refEdge, maxScale));
     const float limitWidth = std::max(360.0f, width - 32.0f);
     const float limitHeight = std::max(300.0f, height - 14.0f);
-    const float fit = std::min(1.0f, std::min(
-        limitWidth / (kMenuBaseWidth * responsive),
-        limitHeight / (kMenuBaseHeight * responsive)));
-    return std::max(minScale, std::min(responsive * fit, maxScale));
+    const ImVec2 windowSize = orbit_menu::WindowSize(ImVec2(width, height));
+    const float fit = std::min(limitWidth / windowSize.x, limitHeight / windowSize.y);
+    return std::max(minScale, std::min(responsive, fit));
 }
 
 static ImVec2 GetMenuOrigin(int displayWidth, int displayHeight)
@@ -614,7 +612,9 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
         if (font::inter_semibold) {
             io.FontDefault = font::inter_semibold;
         }
-        io.Fonts->Build();
+        const int portraitRect = orbit_menu::ReservePortrait(*io.Fonts);
+        if (io.Fonts->Build())
+            orbitPortrait = orbit_menu::FinishPortrait(*io.Fonts, portraitRect);
 
         ImGui_ImplOpenGL3_CreateFontsTexture();
 
@@ -932,14 +932,15 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
             float openAlpha = 0.2f + 0.8f * openEase;
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, openAlpha);
 
-            const ImVec2 mainWindowSize(kMenuBaseWidth, kMenuBaseHeight);
-            ImGui::SetNextWindowPos(viewportCenter, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+            const ImVec2 mainWindowSize = orbit_menu::WindowSize(displaySize);
+            ImGui::SetNextWindowPos(viewportCenter, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
             ImGui::SetNextWindowSize(mainWindowSize, ImGuiCond_Always);
             ImGui::SetNextWindowBgAlpha(0.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
-            ImGui::Begin("@Sovereign_astral", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
+            ImGui::Begin("@Sovereign_astral", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                         ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
             {
                 runtime_preview_menu::StateRefs State{dark, tabAlpha, tabAdd, page, activeTab, windowCollapsed, isMenuVisible, collapseBarLastActiveTime, collapseBarOpacityAnim, collapseBarPressAnim};
                 {
@@ -947,70 +948,42 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     using namespace ImGui;
                     int &Page = State.page;
                     int &Tab = State.activeTab;
-                    Theme::ApplyAccentFromHue();
-
                     ImGuiStyle *Style = &ImGui::GetStyle();
                     c::ApplyMainWindowStyle(*Style);
                     c::UpdateTheme(State.dark, menu, ImGui::GetIO().DeltaTime);
                     Theme::ApplyThemeState();
 
-                    const ImVec2 WinSize = ImGui::GetWindowSize();
-                    const ImVec2 WinPos = ImGui::GetWindowPos();
-                    const float uiScale = ImClamp(WinSize.y / kMenuLayoutHeight, 0.68f, 1.75f);
-                    ImDrawList *DrawList = ImGui::GetWindowDrawList();
+                    const orbit_menu::Layout layout = orbit_menu::MakeLayout(GetWindowPos(), GetWindowSize());
+                    const float uiScale = layout.scale;
+                    c::scale *= uiScale;
+                    const float columnGap = 12.f * uiScale;
+                    ImDrawList *DrawList = GetWindowDrawList();
+                    orbit_menu::DrawWindow(DrawList, layout, orbitPortrait);
 
-                    WindowShell(DrawList, WinPos, WinSize, uiScale);
+                    Page = ImClamp(Page, 1, IM_ARRAYSIZE(orbit_menu::pages));
+                    Tab = ImClamp(Tab, 1, IM_ARRAYSIZE(orbit_menu::pages));
 
-                    const float outerPad = 18.0f * uiScale;
-                    const float sidebarWidth = 178.0f * uiScale;
-                    const float contentPad = 4.0f * uiScale;
-                    const float headerHeight = 76.0f * uiScale;
-                    const float headerActionGap = 12.0f * uiScale;
-                    const ImVec2 headerActionSize(138.0f * uiScale, 50.0f * uiScale);
-                    const float columnGap = 12.0f * uiScale;
-
-                    const Geometry Geom = BuildGeometry(WinPos, WinSize, uiScale, outerPad, sidebarWidth, contentPad, headerHeight, headerActionSize, headerActionGap);
-                    const ImVec2 &sidebarMin = Geom.sidebarMin;
-                    const ImVec2 &sidebarMax = Geom.sidebarMax;
-                    const ImVec2 &contentMin = Geom.contentMin;
-                    const ImVec2 &contentMax = Geom.contentMax;
-                    const ImVec2 &titleCardMin = Geom.titleCardMin;
-                    const ImVec2 &titleCardSize = Geom.titleCardSize;
-                    const ImVec2 &hostMin = Geom.hostMin;
-                    const ImVec2 &hostMax = Geom.hostMax;
-                    const ImVec2 &InnerMin = Geom.contentInnerMin;
-                    const ImVec2 &InnerSize = Geom.contentInnerSize;
-                    const float footerHeight = Geom.footerHeight;
-
-                    Page = ImClamp(Page, 1, 12);
-                    Tab = ImClamp(Tab, 1, 12);
-
-                    const char *headerTitle = SidebarLabelForPage(Page);
-                    ImFont *headerFont = F50 ? F50 : (font::inter_semibold ? font::inter_semibold : ImGui::GetFont());
-                    HeaderTitle(DrawList, headerTitle, titleCardMin, titleCardSize, uiScale);
-                    
-                    if (HeaderAction(DrawList, ICON_FA_SAVE, "SAVE", Geom.saveButtonMin, Geom.actionButtonSize, Theme::GetAccentU32(), Theme::GetAccentU32(), IM_COL32(245, 244, 249, 255), uiScale, headerFont)) {
+                    if (orbit_menu::HeaderButton(DrawList, layout, 2, "Save", ICON_FA_SAVE, true)) {
                         SaveConfig();
                         SaveConfiguration("astral_config");
                     }
-                    if (HeaderAction(DrawList, ICON_FA_FOLDER_OPEN, "LOAD", Geom.loadButtonMin, Geom.actionButtonSize, IM_COL32(0x0e, 0x0e, 0x0f, 255), IM_COL32(0x2d, 0x2d, 0x2e, 255), IM_COL32(0xba, 0xbb, 0xbf, 255), uiScale, headerFont)) {
+                    if (orbit_menu::HeaderButton(DrawList, layout, 1, "Load", ICON_FA_FOLDER_OPEN, false)) {
                         LoadConfig();
                         LoadConfiguration("astral_config");
                     }
-                    if (HeaderAction(DrawList, ICON_FA_TIMES, "CLOSE", Geom.closeButtonMin, Geom.actionButtonSize, IM_COL32(0x0e, 0x0e, 0x0f, 255), IM_COL32(0x2d, 0x2d, 0x2e, 255), IM_COL32(0xba, 0xbb, 0xbf, 255), uiScale, headerFont)) {
+                    if (orbit_menu::HeaderButton(DrawList, layout, 0, "Close", ICON_FA_TIMES, false)) {
                         runtime_preview_menu::CollapseMenu(State);
                     }
 
-                    DrawList->AddRectFilled(sidebarMin, sidebarMax, IM_COL32(0x11, 0x11, 0x11, 250), 12.0f * uiScale);
-                    DrawList->AddRect(sidebarMin, sidebarMax, IM_COL32(0x20, 0x21, 0x23, 255), 12.0f * uiScale, 0, 1.0f);
-                    SidebarBrand(DrawList, sidebarMin, sidebarWidth, uiScale);
-
-                    static bool skinsExpanded = false;
+                    static orbit_menu::Navigation navigation;
                     const int previousPage = Page;
-                    SidebarNavigation(DrawList, sidebarMin, sidebarMax, uiScale, Page, skinsExpanded);
-                    if (Page != previousPage) showKeyboard = false;
-
-                    SidebarStatus(DrawList, sidebarMin, sidebarMax, uiScale);
+                    orbit_menu::DrawNavigation(DrawList, layout, Page, navigation);
+                    const bool showSkinPages = orbit_menu::IsSkinPage(Page) && navigation.skinsExpanded;
+                    if (showSkinPages)
+                        orbit_menu::DrawSkinPages(DrawList, layout, Page, navigation);
+                    if (Page != previousPage)
+                        showKeyboard = false;
+                    orbit_menu::DrawHeading(DrawList, layout, Page);
 
                     State.tabAlpha = ImClamp(
                         State.tabAlpha + (4.0f * ImGui::GetIO().DeltaTime * (Page == Tab ? 1.0f : -1.0f)),
@@ -1021,10 +994,8 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                         Tab = Page;
                     }
 
-                    DrawList->AddRectFilled(hostMin, hostMax, IM_COL32(0, 0, 0, 246), 0.0f);
-
-                    ImGui::SetCursorScreenPos(InnerMin);
-                    ImGui::BeginChild("Content", InnerSize, false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+                    ImGui::SetCursorScreenPos(layout.ContentMin(showSkinPages));
+                    ImGui::BeginChild("Content", layout.ContentSize(showSkinPages), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
                     {
                         const bool pushedContentFont = (font::inter_semibold != nullptr);
                         if (pushedContentFont) {
@@ -1045,14 +1016,14 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             ImGui::SetCursorScreenPos(home.versionPos);
                             
                             if (ImGui::BeginChild("VERSION", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_CUBE, "VERSION", "Astral V39", "Premium Edition", Theme::GetAccentU32());
+                                Card(ICON_FA_CUBE, "Astral V39", "Premium Edition", Theme::GetAccentU32());
                             }
                             ImGui::EndChild();
 
                             ImGui::SetCursorScreenPos(home.buildPos);
                             
                             if (ImGui::BeginChild("BUILD", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_WRENCH, "BUILD", "v39.0.0", "Stable Release", IM_COL32(58, 135, 255, 255));
+                                Card(ICON_FA_WRENCH, "v39.0.0", "Stable Release", IM_COL32(58, 135, 255, 255));
                             }
                             ImGui::EndChild();
 
@@ -1061,12 +1032,12 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             const std::string licenseHint = s[0] ? s : "No key loaded";
                             
                             if (ImGui::BeginChild("LICENSE", home.cardSize, true, metricCardFlags)) {
-                                Card(ICON_FA_LOCK, "LICENSE", licenseValue.c_str(), licenseHint.c_str(), IM_COL32(255, 204, 42, 255));
+                                Card(ICON_FA_LOCK, licenseValue.c_str(), licenseHint.c_str(), IM_COL32(255, 204, 42, 255));
                             }
                             ImGui::EndChild();
 
                             ImGui::SetCursorScreenPos(home.quickPos);
-                            const ImGuiWindowFlags homeChildFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+                            const ImGuiWindowFlags homeChildFlags = ImGuiWindowFlags_None;
                             
                             if (ImGui::BeginChild("QUICK TOGGLES", home.middleSize, true, homeChildFlags)) {
                                 ImGui::Checkbox(ICON_FA_DESKTOP, "Clear Display", "Removes all visual clutter", &Config.ExtraMenu.ClearDisplay);
@@ -1361,7 +1332,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             const char *filterIcons[] = {"", ICON_FA_PLUS, ICON_FA_MINUS, ICON_FA_WRENCH};
                             const ImU32 colors[] = {Theme::GetAccentU32(), IM_COL32(64, 235, 135, 255), IM_COL32(255, 82, 98, 255), IM_COL32(83, 150, 255, 255)};
                             
-                            if (ImGui::BeginChild("CHANGELOG", ImVec2(misc.leftW, misc.height), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+                            if (ImGui::BeginChild("CHANGELOG", ImVec2(misc.leftW, misc.height), true)) {
                                 const float pillW = MiscFilterWidth(uiScale);
                                 for (int i = 0; i < 4; ++i) {
                                     if (i > 0) ImGui::SameLine(0.0f, 8.0f * uiScale);
@@ -1398,7 +1369,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             ImGui::EndChild();
 
                             ImGui::SetCursorScreenPos(misc.rightPos);
-                            if (ImGui::BeginChild("PRICELIST", ImVec2(misc.rightW, misc.height), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+                            if (ImGui::BeginChild("PRICELIST", ImVec2(misc.rightW, misc.height), true)) {
                                 PriceHeader(uiScale);
                                 PriceRow("1 Day", "PHP 50", "$1.00", uiScale);
                                 PriceRow("3 Days", "PHP 100", "$2.00", uiScale);
@@ -1423,7 +1394,8 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     runtime_preview_menu::ResetPopupFocusWindow();
                     runtime_preview_menu::DrawPopupBackdropFocusLayer(ImGui::GetForegroundDrawList());
 
-                    Footer(DrawList, contentMin, contentMax, footerHeight, uiScale);
+                    const std::string expiry = ExpiryLabel();
+                    orbit_menu::DrawFooter(DrawList, layout, expiry.c_str());
 
                 }
 

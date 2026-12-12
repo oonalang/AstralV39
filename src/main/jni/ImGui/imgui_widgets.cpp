@@ -964,6 +964,13 @@ bool ImGui::ImageButton(ImTextureID user_texture_id, const ImVec2& size, const I
 }
 #endif
 
+// Shared card treatment for the menu's labeled controls.
+static void DrawOrbitControlCard(ImDrawList *draw, const ImRect &rect, bool hover)
+{
+    draw->AddRectFilled(rect.Min, rect.Max, hover ? IM_COL32(32, 29, 34, 255) : IM_COL32(26, 24, 28, 255), 6.f);
+    draw->AddRect(rect.Min, rect.Max, hover ? Theme::GetAccentU32(.50f) : IM_COL32(59, 55, 62, 255), 6.f);
+}
+
 bool ImGui::Checkbox(const char* label, bool* v)
 {
     ImGuiWindow* window = GetCurrentWindow();
@@ -1012,8 +1019,7 @@ bool ImGui::Checkbox(const char* label, bool* v)
 
         RenderNavHighlight(row_bb, id);
         ImDrawList* draw_list = window->DrawList;
-        if (hovered)
-            draw_list->AddRectFilled(row_bb.Min, row_bb.Max, IM_COL32(255, 255, 255, 8), 7.0f);
+        DrawOrbitControlCard(draw_list, row_bb, hovered);
 
         ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
         const float label_font_size = label_font->FontSize * 0.88f;
@@ -1030,10 +1036,10 @@ bool ImGui::Checkbox(const char* label, bool* v)
         const float track_h = 23.0f;
         const ImVec2 track_min(row_bb.Max.x - track_w - 8.0f, row_bb.Min.y + (row_h - track_h) * 0.5f);
         const ImVec2 track_max(track_min.x + track_w, track_min.y + track_h);
-        draw_list->AddRectFilled(track_min, track_max, IM_COL32(0x2e, 0x2f, 0x32, 255), track_h * 0.5f);
+        draw_list->AddRectFilled(track_min, track_max, IM_COL32(45, 42, 49, 255), track_h * 0.5f);
         if (anim_t > 0.01f)
             draw_list->AddRectFilled(track_min, track_max, Theme::GetAccentTintU32(0.78f, anim_t), track_h * 0.5f);
-        draw_list->AddRect(track_min, track_max, IM_COL32(100, 100, 110, hovered ? 105 : 45), track_h * 0.5f, 0, 1.0f);
+        draw_list->AddRect(track_min, track_max, IM_COL32(124, 117, 130, hovered ? 145 : 97), track_h * 0.5f, 0, 1.0f);
 
         const float knob_x = ImLerp(track_min.x + 2.0f, track_max.x - track_h + 2.0f, anim_t);
         draw_list->AddCircleFilled(
@@ -1141,8 +1147,7 @@ bool ImGui::Checkbox(const char* icon, const char* label, const char* hint, bool
 
     RenderNavHighlight(row_bb, id);
     ImDrawList* draw_list = window->DrawList;
-    if (hovered)
-        draw_list->AddRectFilled(row_bb.Min, row_bb.Max, IM_COL32(255, 255, 255, 8), 7.0f);
+    DrawOrbitControlCard(draw_list, row_bb, hovered);
 
     ImFont* icon_font = F107 ? F107 : GetFont();
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
@@ -1161,10 +1166,10 @@ bool ImGui::Checkbox(const char* icon, const char* label, const char* hint, bool
     const float track_h = 23.0f;
     const ImVec2 track_min(row_bb.Max.x - track_w - 8.0f, row_bb.Min.y + (row_h - track_h) * 0.5f);
     const ImVec2 track_max(track_min.x + track_w, track_min.y + track_h);
-    draw_list->AddRectFilled(track_min, track_max, IM_COL32(0x2e, 0x2f, 0x32, 255), track_h * 0.5f);
+    draw_list->AddRectFilled(track_min, track_max, IM_COL32(45, 42, 49, 255), track_h * 0.5f);
     if (anim_t > 0.01f)
         draw_list->AddRectFilled(track_min, track_max, Theme::GetAccentTintU32(0.78f, anim_t), track_h * 0.5f);
-    draw_list->AddRect(track_min, track_max, IM_COL32(100, 100, 110, hovered ? 105 : 45), track_h * 0.5f, 0, 1.0f);
+    draw_list->AddRect(track_min, track_max, IM_COL32(124, 117, 130, hovered ? 145 : 97), track_h * 0.5f, 0, 1.0f);
 
     const float knob_x = ImLerp(track_min.x + 2.0f, track_max.x - track_h + 2.0f, anim_t);
     draw_list->AddCircleFilled(
@@ -1929,8 +1934,7 @@ bool ImGui::Combo(const char* icon, const char* label, const char* hint, int* cu
     ImFont* icon_font = F107 ? F107 : GetFont();
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
 
-    if (hovered)
-        draw->AddRectFilled(p, ImVec2(p.x + row_w, p.y + row_h), IM_COL32(255, 255, 255, 7), 7.0f);
+    DrawOrbitControlCard(draw, ImRect(p, p + ImVec2(row_w, row_h - 6.f)), hovered);
 
     const float icon_size = F107 ? 24.0f : 18.0f;
     const ImVec2 icon_center(p.x + 18.0f, p.y + row_h * 0.5f - 2.0f);
@@ -1947,8 +1951,8 @@ bool ImGui::Combo(const char* icon, const char* label, const char* hint, int* cu
         PopClipRect();
     }
 
-    draw->AddRectFilled(box_min, box_max, IM_COL32(7, 8, 10, 238), 7.0f);
-    draw->AddRect(box_min, box_max, IM_COL32(34, 36, 43, 255), 7.0f, 0, hovered || active ? 1.7f : 1.6f);
+    draw->AddRectFilled(box_min, box_max, IM_COL32(14, 13, 17, 255), 7.0f);
+    draw->AddRect(box_min, box_max, IM_COL32(69, 64, 74, 255), 7.0f, 0, 1.f);
     if (hover_anim > 0.01f)
     {
         const float alpha = ImLerp(0.0f, active ? 0.34f : 0.18f, hover_anim);
@@ -3186,17 +3190,12 @@ bool ImGui::SliderFloat(const char* label, float* v, float v_min, float v_max, c
     ImFont* label_font = font::inter_semibold ? font::inter_semibold : GetFont();
     const ImVec2 card_min(p.x, p.y + 2.0f);
     const ImVec2 card_max(p.x + w, p.y + row_h - 8.0f);
-    draw->AddRectFilled(card_min, card_max, IM_COL32(15, 15, 16, 245), 7.0f);
-    draw->AddRect(card_min, card_max, IM_COL32(42, 43, 50, 245), 7.0f, 0, 1.8f);
-    draw->AddRect(card_min + ImVec2(1.0f, 1.0f), card_max - ImVec2(1.0f, 1.0f), IM_COL32(75, 48, 105, 90), 6.0f, 0, 1.0f);
-
-    const ImVec2 icon_min(card_min.x + 14.0f, card_min.y + 17.0f);
-    const ImVec2 icon_max(icon_min.x + 38.0f, icon_min.y + 38.0f);
-    draw->AddRectFilled(icon_min, icon_max, IM_COL32(42, 26, 62, 235), 6.0f);
-    const char* icon = ICON_FA_ROCKET;
-    if (std::strstr(label, "FOV") || std::strstr(label, "Aim")) icon = ICON_FA_CROSSHAIRS;
-    else if (std::strstr(label, "Jump")) icon = ICON_FA_ARROW_UP;
-    draw->AddText(icon_font, F107 ? 17.0f : 14.0f, ImVec2(icon_min.x + 10.0f, icon_min.y + 10.0f), Theme::GetAccentU32(), icon);
+    DrawOrbitControlCard(draw, ImRect(card_min, card_max), false);
+    const ImVec2 iconMin(card_min.x + 14.f, card_min.y + 17.f);
+    const ImVec2 iconMax = iconMin + ImVec2(38.f, 38.f);
+    draw->AddRectFilled(iconMin, iconMax, Theme::GetAccentU32(.10f), 6.f);
+    draw->AddRect(iconMin, iconMax, Theme::GetAccentU32(.30f), 6.f);
+    draw->AddText(icon_font, 16.f, iconMin + ImVec2(11.f, 10.f), Theme::GetAccentU32(), ICON_FA_SLIDERS_H);
 
     const char* hint = "Adjust value";
     if (std::strstr(label, "SpeedHack")) hint = "Adjust game speed";
@@ -3205,14 +3204,14 @@ bool ImGui::SliderFloat(const char* label, float* v, float v_min, float v_max, c
     else if (std::strstr(label, "FOV")) hint = "Adjust aim field of view";
     else if (std::strstr(label, "Aim Assist")) hint = "Adjust aim assist size";
 
-    const float label_x = icon_max.x + 12.0f;
+    const float label_x = iconMax.x + 12.0f;
     draw->AddText(label_font, label_font->FontSize * 0.92f, ImVec2(label_x, card_min.y + 17.0f), IM_COL32(232, 233, 240, 255), label);
     draw->AddText(GetFont(), GetFontSize() * 0.82f, ImVec2(label_x, card_min.y + 36.0f), IM_COL32(145, 146, 154, 245), hint);
     ImVec2 value_size = CalcTextSize(value_text);
     const ImVec2 pill_size(value_size.x + 24.0f, 34.0f);
     const ImVec2 pill_min(card_max.x - pill_size.x - 16.0f, card_min.y + 19.0f);
-    draw->AddRectFilled(pill_min, pill_min + pill_size, IM_COL32(43, 29, 72, 245), 7.0f);
-    draw->AddRect(pill_min, pill_min + pill_size, IM_COL32(73, 51, 113, 255), 7.0f, 0, 1.0f);
+    draw->AddRectFilled(pill_min, pill_min + pill_size, IM_COL32(18, 17, 21, 255), 7.0f);
+    draw->AddRect(pill_min, pill_min + pill_size, IM_COL32(58, 53, 63, 255), 7.0f, 0, 1.0f);
     draw->AddText(ImVec2(pill_min.x + (pill_size.x - value_size.x) * 0.5f, pill_min.y + 8.0f), Theme::GetAccentU32(), value_text);
 
     bool changed = false;
@@ -3241,7 +3240,7 @@ bool ImGui::SliderFloat(const char* label, float* v, float v_min, float v_max, c
         PopID();
 
         const float knob_x = ImLerp(track_min_x, track_max_x, t);
-        draw->AddRectFilled(ImVec2(track_min_x, bar_y), ImVec2(track_max_x, bar_y + 5.0f), IM_COL32(43, 45, 65, 240), 2.5f);
+        draw->AddRectFilled(ImVec2(track_min_x, bar_y), ImVec2(track_max_x, bar_y + 5.0f), IM_COL32(61, 56, 65, 255), 2.5f);
         draw->AddRectFilled(ImVec2(track_min_x, bar_y), ImVec2(knob_x, bar_y + 5.0f), Theme::GetAccentU32(), 2.5f);
         draw->AddCircleFilled(ImVec2(knob_x, bar_y + 2.5f), 7.0f, IM_COL32(248, 245, 255, 255), 24);
     }

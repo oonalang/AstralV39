@@ -290,8 +290,8 @@ inline bool SkinRow(const char *id, const std::string &rawName, bool *value, boo
     ImFont *resultFont = font::inter_semibold ? font::inter_semibold : ImGui::GetIO().FontDefault;
     const float badgeTextSizePx = 10.4f * su;
     const float resultTextSizePx = 15.2f * su;
-    dl->AddRectFilled(rowMin, rowMax, hovered ? IM_COL32(18, 19, 28, 242) : IM_COL32(13, 14, 20, 234), 6.0f * su);
-    dl->AddRect(rowMin, rowMax, hovered ? IM_COL32(126, 98, 170, 160) : IM_COL32(255, 255, 255, 34), 6.0f * su, 0, hovered ? 2.1f : 1.7f);
+    dl->AddRectFilled(rowMin, rowMax, hovered ? IM_COL32(33, 27, 32, 252) : IM_COL32(26, 23, 27, 248), 6.0f * su);
+    dl->AddRect(rowMin, rowMax, hovered || *value ? Theme::GetAccentU32(.56f) : IM_COL32(65, 57, 65, 255), 6.0f * su, 0, hovered ? 2.1f : 1.7f);
 
     float textX = labelStartX;
     if (showTier) {
@@ -567,7 +567,7 @@ inline void CamoContent()
         {"Damascus", 9},
         {"Gold", 10}
     };
-    ImGui::TextColored(ImVec4(1, 0.8f, 0, 1), "Select Camo");
+    ImGui::TextColored(Theme::GetAccentVec4(), "Select Camo");
     ImGui::Dummy(ImVec2(0, 10));
     for (int i = 0; i < (int)IM_ARRAYSIZE(camoModes); ++i) {
         bool selected = (i == 0) ? !Config.ExtraMenu.CamoTest : (Config.ExtraMenu.CamoTest && Config.ExtraMenu.CamoTestMode == camoModes[i].mode);

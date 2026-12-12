@@ -220,8 +220,6 @@ namespace c
 
 namespace Theme
 {
-    inline float g_menuHue = 0.73165f;
-
     inline ImVec4 GetAccentVec4(float alpha = 1.0f)
     {
         return ImVec4(menu[0], menu[1], menu[2], alpha);
@@ -242,10 +240,15 @@ namespace Theme
         return ImGui::ColorConvertFloat4ToU32(GetAccentTint(strength, alpha));
     }
 
-    inline void ApplyAccentFromHue()
+    inline void CycleAccent()
     {
-        ImGui::ColorConvertHSVtoRGB(g_menuHue, 0.55825f, 0.80784f, menu[0], menu[1], menu[2]);
-        menu[3] = 1.0f;
+        float hue, saturation, value;
+        ImGui::ColorConvertRGBtoHSV(menu[0], menu[1], menu[2], hue, saturation, value);
+        hue += .08f;
+        if (hue >= 1.f)
+            hue -= 1.f;
+        ImGui::ColorConvertHSVtoRGB(hue, saturation, value, menu[0], menu[1], menu[2]);
+        menu[3] = 1.f;
     }
 
     inline float GetContentPadding()
@@ -270,7 +273,7 @@ namespace Theme
 
     inline ImVec4 GetActiveTabBackgroundColor()
     {
-        return ImColor(0x11, 0x11, 0x11, 250);
+        return ImColor(20, 19, 22, 250);
     }
 
     inline void ApplyThemeState()
@@ -283,7 +286,7 @@ namespace Theme
 
         c::bg::background = ImColor(0.0f, 0.0f, 0.0f, 0.96f);
         c::child::background = GetActiveTabBackgroundColor();
-        c::child::cap = GetActiveTabBackgroundColor();
+        c::child::cap = ImColor(23, 21, 25, 250);
         c::child::padding = childPadding / c::scale;
         c::child::spacing = childPadding / c::scale;
 
@@ -293,7 +296,7 @@ namespace Theme
         c::page::text = ImColor(0.62f, 0.65f, 0.75f, 0.96f);
 
         c::elements::background_hovered = ImColor(0.08f, 0.08f, 0.10f, 0.96f);
-        c::elements::background = ImColor(0x11, 0x11, 0x11, 250);
+        c::elements::background = ImColor(20, 19, 22, 250);
 
         c::checkbox::mark = ImColor(0.98f, 0.98f, 1.0f, 1.0f);
         c::checkbox::background_on = ImColor(GetAccentVec4(1.0f));
@@ -304,7 +307,7 @@ namespace Theme
         c::text::text_hov = ImColor(GetAccentTint(0.95f, 0.96f));
         c::text::text = ImColor(0.71f, 0.74f, 0.82f, 0.95f);
 
-        c::widget::background = ImColor(0x11, 0x11, 0x11, 250);
+        c::widget::background = ImColor(20, 19, 22, 250);
         c::widget::outlinecolor = ImColor(0x20, 0x21, 0x23, 255);
 
         c::button::background = ImColor(0.03f, 0.03f, 0.04f, 0.96f);

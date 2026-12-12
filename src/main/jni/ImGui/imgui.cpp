@@ -4030,11 +4030,11 @@ static void V39DrawChildShell(ImGuiWindow* parent_window, const char* name, cons
     const ImVec2 panel_min = parent_window->DC.CursorPos;
     const ImVec2 panel_max = panel_min + size;
     ImDrawList* draw = parent_window->DrawList;
-    const float border = ImMax(2.4f, 2.8f * scale);
+    const float border = ImMax(1.f, scale * .88f);
     draw->AddRectFilled(panel_min, panel_max, ImGui::GetColorU32(c::child::background), rounding);
     draw->AddRectFilled(panel_min, ImVec2(panel_max.x, panel_min.y + cap_h), ImGui::GetColorU32(c::child::cap), rounding, ImDrawFlags_RoundCornersTop);
-    draw->AddRect(panel_min, panel_max, IM_COL32(0x20, 0x21, 0x23, 255), rounding, 0, border);
-    draw->AddLine(ImVec2(panel_min.x, panel_min.y + cap_h), ImVec2(panel_max.x, panel_min.y + cap_h), IM_COL32(0x20, 0x21, 0x23, 255), border);
+    draw->AddRect(panel_min, panel_max, IM_COL32(59, 54, 63, 240), rounding, 0, border);
+    draw->AddLine(ImVec2(panel_min.x, panel_min.y + cap_h), ImVec2(panel_max.x, panel_min.y + cap_h), IM_COL32(59, 54, 63, 240), border);
 
     const char* name_end = ImGui::FindRenderedTextEnd(name);
     if (name_end == name)
@@ -4052,7 +4052,7 @@ static void V39DrawChildShell(ImGuiWindow* parent_window, const char* name, cons
     }
 
     const ImVec2 title_size = ImGui::CalcTextSize(name, name_end);
-    draw->AddText(title_font, title_font->FontSize * 0.92f, panel_min + ImVec2(text_x, ImMax(6.0f * scale, (cap_h - title_size.y) * 0.5f - 2.0f * scale)), Theme::GetAccentU32(), name, name_end);
+    draw->AddText(title_font, title_font->FontSize * 0.92f, panel_min + ImVec2(text_x, ImMax(6.0f * scale, (cap_h - title_size.y) * 0.5f - 2.0f * scale)), IM_COL32(225, 218, 228, 255), name, name_end);
 }
 
 bool ImGui::BeginChildEx(const char* name, ImGuiID id, const ImVec2& size_arg, bool border, ImGuiWindowFlags flags)
