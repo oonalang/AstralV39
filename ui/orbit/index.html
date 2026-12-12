@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101012">
+    <meta name="description" content="An interactive menu design for Astral V39.">
+    <title>SHAI / ORBIT · Astral V39</title>
+    <link rel="icon" href="assets/orbit-mark.png">
+    <link rel="preload" href="assets/orbit-pilot.webp" as="image">
+    <link rel="stylesheet" href="orbit.css">
+    <script src="orbit.js" defer></script>
+</head>
+<body>
+    <div class="shell">
+        <span class="frame-corner corner-tl" aria-hidden="true"></span>
+        <span class="frame-corner corner-tr" aria-hidden="true"></span>
+        <span class="frame-corner corner-bl" aria-hidden="true"></span>
+        <span class="frame-corner corner-br" aria-hidden="true"></span>
+
+        <header class="topbar">
+            <div class="brand">
+                <div class="wordmark">SHAI <span class="brand-slash">/</span> <span>ORBIT</span></div>
+                <div class="brand-caption">ASTRAL V39</div>
+            </div>
+            <div class="top-actions">
+                <span class="preview-tag"><span class="square"></span> UI PREVIEW</span>
+                <button class="top-button" type="button" id="save" title="Save preferences in this browser">
+                    <i data-icon="save"></i><span>Save</span>
+                </button>
+                <button class="icon-button" type="button" id="minimize" aria-label="Minimize menu" aria-expanded="true" aria-controls="workspace" title="Minimize menu">
+                    <i data-icon="minus"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="workspace" id="workspace">
+            <aside class="rail">
+                <div class="art" aria-hidden="true"></div>
+                <canvas id="orbital-rail" aria-hidden="true"></canvas>
+                <nav class="orbit-nav" aria-label="Menu">
+                    <button type="button" data-page="overview"><i data-icon="home"></i><span>Overview</span></button>
+                    <button type="button" data-page="display" aria-current="page"><i data-icon="eye"></i><span>Display</span></button>
+                    <button type="button" data-page="skins" aria-expanded="false"><i data-icon="layers"></i><span>Skins</span><i class="group-arrow" data-icon="chevron"></i></button>
+                    <button type="button" data-page="audio"><i data-icon="audio"></i><span>Audio</span></button>
+                    <button type="button" data-page="settings"><i data-icon="settings"></i><span>Settings</span></button>
+                </nav>
+            </aside>
+
+            <main class="content" id="content" tabindex="-1"></main>
+        </div>
+
+        <section id="minimized-menu" class="minimized-menu" hidden>
+            <button class="action-button" type="button" id="restore"><i data-icon="expand"></i> Restore menu</button>
+        </section>
+
+        <footer class="footer">
+            <div class="footer-rule" aria-hidden="true"><span></span></div>
+            <div class="footer-inner">
+                <span class="profile-state" role="status" id="profile-state"><span class="square"></span><span id="profile-message">Preview ready</span></span>
+                <div class="footer-meta">
+                    <span id="resolution"></span>
+                    <time id="clock"></time>
+                </div>
+            </div>
+        </footer>
+        <audio id="music" preload="metadata"></audio>
+    </div>
+</body>
+</html>
