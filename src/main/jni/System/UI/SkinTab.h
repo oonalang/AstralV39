@@ -17,7 +17,7 @@ namespace font {
     extern ImFont* inter_semibold;
 }
 
-static std::string activeInputID = "";
+enum class SkinSearchFocus { Catalog, CharacterTarget };
 
 enum class SkinTier {
     None,
@@ -243,7 +243,7 @@ inline std::string SkinName(const std::string &rawName) {
     return out.empty() ? "Unknown Skin" : out;
 }
 
-inline bool SkinRow(const char *id, const std::string &rawName, bool *value) {
+inline bool SkinRow(const char *id, const std::string &rawName, bool *value, bool showTier = true) {
     if (value == nullptr) return false;
 
     ImGui::PushID(id ? id : "##Result");
@@ -294,7 +294,7 @@ inline bool SkinRow(const char *id, const std::string &rawName, bool *value) {
     dl->AddRect(rowMin, rowMax, hovered ? IM_COL32(126, 98, 170, 160) : IM_COL32(255, 255, 255, 34), 6.0f * su, 0, hovered ? 2.1f : 1.7f);
 
     float textX = labelStartX;
-    {
+    if (showTier) {
         const char *badgeText = SkinLabel(tier);
         ImU32 badgeBg = SkinBg(tier);
         ImU32 badgeFg = SkinText(tier);
@@ -573,7 +573,7 @@ inline void CamoContent()
         bool selected = (i == 0) ? !Config.ExtraMenu.CamoTest : (Config.ExtraMenu.CamoTest && Config.ExtraMenu.CamoTestMode == camoModes[i].mode);
         char rowId[48] = {};
         std::snprintf(rowId, sizeof(rowId), "camo_%d", i);
-        if (SkinRow(rowId, camoModes[i].label, &selected) && selected) {
+        if (SkinRow(rowId, camoModes[i].label, &selected, false) && selected) {
             Config.ExtraMenu.CamoTest = camoModes[i].mode > 0;
             Config.ExtraMenu.CamoTestMode = camoModes[i].mode;
         }
@@ -584,6 +584,11 @@ inline void CamoContent()
 }
 
 inline void SkinContent(int categoryIndex) {
+    if (categoryIndex == 5) {
+        CamoContent();
+        return;
+    }
+    static SkinSearchFocus focus = SkinSearchFocus::Catalog;
     static int rarityFilter = 0;
     static char targetSearch[256] = "";
     static const char *filters[] = {"ALL", "MYTHIC", "LEGENDARY", "EPIC", "COMMON"};
@@ -601,7 +606,7 @@ inline void SkinContent(int categoryIndex) {
     const bool searchHovered = ImGui::IsItemHovered();
     skinSearchHot = searchClicked || searchActive || searchHovered;
     if (searchClicked || searchActive) {
-        activeInputID = "##Search";
+        focus = SkinSearchFocus::Catalog;
         showKeyboard = true;
     }
     ImGui::SameLine(0.0f, gap);
@@ -618,7 +623,7 @@ inline void SkinContent(int categoryIndex) {
             const bool targetHovered = ImGui::IsItemHovered();
             targetSearchHot = targetClicked || targetActive || targetHovered;
             if (targetClicked || targetActive) {
-                activeInputID = "##Search";
+                focus = SkinSearchFocus::CharacterTarget;
                 showKeyboard = true;
             }
             ImGui::SameLine(0.0f, gap);
@@ -734,7 +739,7 @@ inline void SkinContent(int categoryIndex) {
                     }
                 }
                 const float comboW = ImMax(180.0f, availW - targetSearchW - infoSize - gap * 2.0f);
-                if (SkinFilter("##Combo", &currentInFiltered, targetNames.data(), (int)targetNames.size(), ImVec2(comboW, searchH))) {
+                if (SkinFilter("##TargetCombo", &currentInFiltered, targetNames.data(), (int)targetNames.size(), ImVec2(comboW, searchH))) {
                     g_selectedTargetCharIndex = targetIndices[currentInFiltered];
                 }
             } else {
@@ -758,15 +763,18 @@ inline void SkinContent(int categoryIndex) {
     else if (categoryIndex == 3) isEmpty = deadboxF.empty();
     else if (categoryIndex == 4) isEmpty = dropplane.empty();
     else if (categoryIndex == 6) isEmpty = snowboardData.empty();
-    if (isEmpty && categoryIndex != 5) {
+    auto drawKeyboard = [&]() {
+        if (showKeyboard && ImGui::IsMouseClicked(0) && !skinSearchHot && !targetSearchHot && ImGui::GetIO().MousePos.y < ImGui::GetIO().DisplaySize.y * 0.515f) showKeyboard = false;
+        if (showKeyboard) {
+            if (categoryIndex == 1 && focus == SkinSearchFocus::CharacterTarget) Keyboard("##Keyboard", targetSearch, IM_ARRAYSIZE(targetSearch), &showKeyboard);
+            else Keyboard("##Keyboard", searchQuery, IM_ARRAYSIZE(searchQuery), &showKeyboard);
+        }
+    };
+    if (isEmpty) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.78f, 0.70f, 0.92f, 1.0f));
         ImGui::TextWrapped("Skin data is still loading. Open the related game inventory once and wait a moment.");
         ImGui::PopStyleColor();
-        if (showKeyboard && ImGui::IsMouseClicked(0) && !skinSearchHot && !targetSearchHot && ImGui::GetIO().MousePos.y < ImGui::GetIO().DisplaySize.y * 0.515f) showKeyboard = false;
-        if (showKeyboard) {
-            if (activeInputID == "##Search") Keyboard("##Keyboard", targetSearch, IM_ARRAYSIZE(targetSearch), &showKeyboard);
-            else Keyboard("##Keyboard", searchQuery, IM_ARRAYSIZE(searchQuery), &showKeyboard);
-        }
+        drawKeyboard();
         return;
     }
 
@@ -834,9 +842,6 @@ inline void SkinContent(int categoryIndex) {
             const bool changed = SkinRow(rowId, p.planename, &sBool[p.planename]);
             if (changed && sBool[p.planename]) ApplyPlaneSkin(p);
         }
-    } else if (categoryIndex == 5) {
-        CamoContent();
-        found = true;
     } else if (categoryIndex == 6) {
         for (int i = 0; i < (int)snowboardData.size(); ++i) {
             const auto &sb = snowboardData[i];
@@ -861,11 +866,7 @@ inline void SkinContent(int categoryIndex) {
         }
     }
     if (!found) ImGui::TextWrapped("No results found for '%s'.", searchQuery);
-    if (showKeyboard && ImGui::IsMouseClicked(0) && !skinSearchHot && !targetSearchHot && ImGui::GetIO().MousePos.y < ImGui::GetIO().DisplaySize.y * 0.515f) showKeyboard = false;
-    if (showKeyboard) {
-        if (activeInputID == "##Search") Keyboard("##Keyboard", targetSearch, IM_ARRAYSIZE(targetSearch), &showKeyboard);
-        else Keyboard("##Keyboard", searchQuery, IM_ARRAYSIZE(searchQuery), &showKeyboard);
-    }
+    drawKeyboard();
 }
 
 } // namespace runtime_preview_menu

@@ -211,9 +211,12 @@ inline bool AstralInput(const char *label, char *buf, size_t buf_size, const ImV
 
 } // namespace ImGui
 
+enum class SidebarSymbol { Font, Layers, Watch, Camo, Snowboard };
+
 struct SidebarItem {
     const char *icon;
     const char *label;
+    SidebarSymbol symbol = SidebarSymbol::Font;
 };
 
 static constexpr SidebarItem kSidebarItems[] = {
@@ -223,11 +226,11 @@ static constexpr SidebarItem kSidebarItems[] = {
     {ICON_FA_MICROCHIP, "MEMORY"},
     {ICON_FA_TH_LIST, "WEAPON"},
     {ICON_FA_USER, "CHARACTER"},
-    {ICON_FA_WATCH, "WATCH"},
-    {ICON_FA_BOX_OPEN, "DEADBOX"},
+    {"", "WATCH", SidebarSymbol::Watch},
+    {ICON_FA_CUBE, "DEADBOX"},
     {ICON_FA_PLANE, "PLANE"},
-    {ICON_FA_SWATCHBOOK, "CAMO"},
-    {ICON_FA_SNOWBOARDING, "SNOWBOARD"},
+    {"", "CAMO", SidebarSymbol::Camo},
+    {"", "SNOWBOARD", SidebarSymbol::Snowboard},
     {ICON_FA_ELLIPSIS_H, "MISC"},
 };
 
@@ -618,11 +621,54 @@ inline bool HeaderAction(
     return HeaderAction(draw, id, icon, label, buttonMin, buttonSize, fill, border, text, uiScale, fontFace);
 }
 
+// The embedded font lacks several sidebar glyphs. Keep these shapes in menu units.
+inline void DrawSidebarIcon(ImDrawList *draw, const SidebarItem &item, ImVec2 center, float scale, ImU32 ink)
+{
+    auto p = [&](float x, float y) { return center + ImVec2(x, y) * scale; };
+    auto line = [&](float x, float y, float u, float v) {
+        draw->AddLine(p(x, y), p(u, v), ink, 1.6f * scale);
+    };
+    switch (item.symbol) {
+    case SidebarSymbol::Layers:
+        for (int y : {-4, 0, 4}) {
+            line(-8, y, 0, y + 4);
+            line(0, y + 4, 8, y);
+        }
+        line(-8, -4, 0, -8);
+        line(0, -8, 8, -4);
+        break;
+    case SidebarSymbol::Watch:
+        draw->AddRect(p(-5, -5), p(5, 5), ink, 3 * scale, 0, 1.6f * scale);
+        line(-3, -7, 3, -7);
+        line(-3, 7, 3, 7);
+        line(0, -3, 0, 0);
+        line(0, 0, 2, 1);
+        break;
+    case SidebarSymbol::Camo:
+        for (int y : {-7, 1})
+            for (int x : {-7, 1})
+                draw->AddRectFilled(p(x, y), p(x + 6, y + 6), ink, 1.5f * scale);
+        break;
+    case SidebarSymbol::Snowboard:
+        draw->AddCircle(p(-4, 5), 3 * scale, ink, 16, 1.5f * scale);
+        draw->AddCircle(p(4, -5), 3 * scale, ink, 16, 1.5f * scale);
+        line(-6.4f, 3.2f, 1.6f, -6.8f);
+        line(-1.6f, 6.8f, 6.4f, -3.2f);
+        break;
+    case SidebarSymbol::Font: {
+        ImFont *font = F107 ? F107 : ImGui::GetFont();
+        const float size = 17.f * scale;
+        const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.f, item.icon);
+        draw->AddText(font, size, center - extent * .5f, ink, item.icon);
+        break;
+    }
+    }
+}
+
 inline bool SidebarButton(
     ImDrawList *draw,
     const char *id,
-    const char *icon,
-    const char *label,
+    const SidebarItem &item,
     const ImVec2 &buttonMin,
     const ImVec2 &buttonSize,
     bool active,
@@ -636,15 +682,55 @@ inline bool SidebarButton(
     if (active || hovered) {
         draw->AddRectFilled(buttonMin, buttonMax, active ? Theme::GetAccentU32(0.95f) : IM_COL32(28, 22, 38, 170), 9.0f * uiScale);
     }
-    ImFont *iconFont = F107 ? F107 : ImGui::GetFont();
+    const ImU32 ink = active ? IM_COL32_WHITE : IM_COL32(208, 196, 230, 235);
+    const ImVec2 center(buttonMin.x + 21.f * uiScale, buttonMin.y + buttonSize.y * .5f);
+    DrawSidebarIcon(draw, item, center, uiScale, ink);
     ImFont *labelFont = font::inter_semibold ? font::inter_semibold : ImGui::GetFont();
-    const float iconSize = 17.0f * uiScale;
     const float labelSize = labelFont->FontSize * 0.86f * uiScale;
-    const ImVec2 iconText = iconFont->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, icon);
-    draw->AddText(iconFont, iconSize, ImVec2(buttonMin.x + 15.0f * uiScale, buttonMin.y + (buttonSize.y - iconText.y) * 0.5f), active ? IM_COL32(255, 255, 255, 255) : IM_COL32(208, 196, 230, 235), icon);
+    const char *label = item.label;
     const ImVec2 labelText = labelFont->CalcTextSizeA(labelSize, FLT_MAX, 0.0f, label);
     draw->AddText(labelFont, labelSize, ImVec2(buttonMin.x + 42.0f * uiScale, buttonMin.y + (buttonSize.y - labelText.y) * 0.5f), active ? IM_COL32(255, 255, 255, 255) : IM_COL32(198, 180, 226, 230), label);
     return clicked;
+}
+
+inline void SidebarNavigation(ImDrawList *draw, ImVec2 minPos, ImVec2 maxPos,
+                              float scale, int &page, bool &expanded)
+{
+    constexpr int firstSkin = 5, lastSkin = 11;
+    constexpr SidebarItem group{"", "Skins", SidebarSymbol::Layers};
+    const int rows = SidebarItemCount() - (lastSkin - firstSkin) +
+                     (expanded ? lastSkin - firstSkin + 1 : 0);
+    const float gap = (expanded ? 3.f : 8.f) * scale;
+    float y = minPos.y + 116.f * scale;
+    const float bottom = maxPos.y - 126.f * scale; // eight units above the status card
+    const float height = ImMin(39.f * scale, (bottom - y - (rows - 1) * gap) / rows);
+    const float inset = 12.f * scale;
+    bool toggle = false;
+    auto button = [&](const SidebarItem &item, int id, bool nested, bool active) {
+        const float x = minPos.x + inset + (nested ? 12.f * scale : 0.f);
+        const ImVec2 size(maxPos.x - inset - x, height);
+        ImGui::PushID(id);
+        const bool clicked = SidebarButton(draw, "##nav", item, ImVec2(x, y), size, active, scale);
+        ImGui::PopID();
+        y += height + gap;
+        return clicked;
+    };
+    for (int id = 1; id <= SidebarItemCount(); ++id) {
+        if (id == firstSkin) {
+            const ImVec2 tip(maxPos.x - inset - 16.f * scale, y + height * .5f);
+            toggle = button(group, 0, false, !expanded && page >= firstSkin && page <= lastSkin);
+            const float d = 4.f * scale;
+            const float sign = expanded ? -1.f : 1.f;
+            for (float side : {-1.f, 1.f})
+                draw->AddLine(tip + ImVec2(side*d, -sign*d*.5f), tip + ImVec2(0, sign*d*.5f),
+                              IM_COL32_WHITE, 1.6f * scale);
+        }
+        const bool nested = id >= firstSkin && id <= lastSkin;
+        if (nested && !expanded) continue;
+        if (button(kSidebarItems[id-1], id, nested, page == id)) page = id;
+    }
+    // Change the visible row count only after the current layout is complete.
+    if (toggle) expanded = !expanded;
 }
 
 inline void SidebarStatus(ImDrawList *draw, const ImVec2 &sidebarMin, const ImVec2 &sidebarMax, float uiScale)

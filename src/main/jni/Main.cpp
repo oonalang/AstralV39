@@ -1005,18 +1005,10 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     DrawList->AddRect(sidebarMin, sidebarMax, IM_COL32(0x20, 0x21, 0x23, 255), 12.0f * uiScale, 0, 1.0f);
                     SidebarBrand(DrawList, sidebarMin, sidebarWidth, uiScale);
 
-                    const int sidebarButtonCount = SidebarItemCount();
-                    const float sidebarButtonGap = 8.0f * uiScale;
-                    const float sidebarButtonHeight = 39.0f * uiScale;
-                    const float sidebarStartY = sidebarMin.y + 116.0f * uiScale;
-                    const ImVec2 sidebarButtonSize(sidebarWidth - 24.0f * uiScale, sidebarButtonHeight);
-                    for (int i = 0; i < sidebarButtonCount; ++i) {
-                        const ImVec2 buttonMin(sidebarMin.x + 12.0f * uiScale, sidebarStartY + i * (sidebarButtonHeight + sidebarButtonGap));
-                        const std::string buttonId = "sidebar" + std::to_string(i);
-                        if (SidebarButton(DrawList, buttonId.c_str(), kSidebarItems[i].icon, kSidebarItems[i].label, buttonMin, sidebarButtonSize, Page == (i + 1), uiScale)) {
-                            Page = i + 1;
-                        }
-                    }
+                    static bool skinsExpanded = false;
+                    const int previousPage = Page;
+                    SidebarNavigation(DrawList, sidebarMin, sidebarMax, uiScale, Page, skinsExpanded);
+                    if (Page != previousPage) showKeyboard = false;
 
                     SidebarStatus(DrawList, sidebarMin, sidebarMax, uiScale);
 
