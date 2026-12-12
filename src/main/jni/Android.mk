@@ -72,6 +72,7 @@ FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/IL2Cpp/*.c
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/KittyMemory/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/Includes/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/*.c*)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/System/Audio/*.cpp)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/Trigger/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/System/Hooks/Hitbox.cpp)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/Security/LicenseRuntime.cpp)
@@ -88,7 +89,7 @@ LOCAL_LDLIBS := -llog -landroid
 
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/curl/curl-android-$(TARGET_ARCH_ABI)/include
 LOCAL_C_INCLUDES += $(LOCAL_PATH)/curl/openssl-android-$(TARGET_ARCH_ABI)/include
-LOCAL_LDLIBS           := -llog -landroid -lz -lGLESv2 -lGLESv3 -latomic
+LOCAL_LDLIBS           := -llog -landroid -lz -lGLESv2 -lGLESv3 -latomic -lOpenSLES
 LOCAL_STATIC_LIBRARIES := libcurl libssl libcrypto libdobby libxhook libctorHook
 
 LOCAL_CPP_FEATURES                      := exceptions

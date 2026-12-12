@@ -1,3 +1,4 @@
+#include "System/UI/MusicPlayer.h"
 #include "Includes/Logger.h"
 #include "Includes/Macros.h"
 #include "Includes/obfuscate.h"
@@ -214,6 +215,7 @@ static int g_TouchH = 0;
 static std::unique_ptr<ImDrawList> g_EspFrame;
 static int g_EspFrameWidth = 0;
 static int g_EspFrameHeight = 0;
+#include "System/UI/MenuPreferences.h"
 static constexpr float kMenuBaseWidth = 1040.0f;
 static constexpr float kMenuBaseHeight = 814.0f;
 static constexpr float kMenuLayoutHeight = 760.0f;
@@ -932,7 +934,13 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
             float openAlpha = 0.2f + 0.8f * openEase;
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, openAlpha);
 
-            const ImVec2 mainWindowSize(kMenuBaseWidth, kMenuBaseHeight);
+            static const bool audioReady = [] {
+                const auto folder = GetFilesDirPath(VM);
+                if (!folder.empty()) ui_sounds::Configure(folder);
+                return true;
+            }();
+            const float zoom = ImMin(menu_preferences::zoom, ImMin(displaySize.x / kMenuBaseWidth, displaySize.y / kMenuBaseHeight));
+            const ImVec2 mainWindowSize(kMenuBaseWidth * zoom, kMenuBaseHeight * zoom);
             ImGui::SetNextWindowPos(viewportCenter, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
             ImGui::SetNextWindowSize(mainWindowSize, ImGuiCond_Always);
             ImGui::SetNextWindowBgAlpha(0.0f);
@@ -1026,6 +1034,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                         1.0f
                     );
                     if (State.tabAlpha == 0.0f && State.tabAdd == 0.0f) {
+                        if (Tab != Page) ui_sounds::Play(ui_sounds::Cue::Click);
                         Tab = Page;
                     }
 
@@ -1360,7 +1369,10 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                             ImGui::EndChild();
 
                             ImGui::SetCursorScreenPos(misc.rightPos);
-                            if (ImGui::BeginChild("PRICELIST", ImVec2(misc.rightW, misc.height), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+                            if (ImGui::BeginChild("PREFERENCES", ImVec2(misc.rightW, misc.height), true)) {
+                                menu_preferences::Draw(VM);
+                                ImGui::Separator();
+                                ImGui::TextUnformatted("PRICELIST");
                                 PriceHeader(uiScale);
                                 PriceRow("1 Day", "PHP 50", "$1.00", uiScale);
                                 PriceRow("3 Days", "PHP 100", "$2.00", uiScale);
