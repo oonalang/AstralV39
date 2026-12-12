@@ -223,6 +223,11 @@ static constexpr SidebarItem kSidebarItems[] = {
     {ICON_FA_MICROCHIP, "MEMORY"},
     {ICON_FA_TH_LIST, "WEAPON"},
     {ICON_FA_USER, "CHARACTER"},
+    {ICON_FA_WATCH, "WATCH"},
+    {ICON_FA_BOX_OPEN, "DEADBOX"},
+    {ICON_FA_PLANE, "PLANE"},
+    {ICON_FA_SWATCHBOOK, "CAMO"},
+    {ICON_FA_SNOWBOARDING, "SNOWBOARD"},
     {ICON_FA_ELLIPSIS_H, "MISC"},
 };
 

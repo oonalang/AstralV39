@@ -155,6 +155,9 @@ sColorsESPBOT sColorsESPBOT{0};
     struct sExtraMenu {
 		bool ClearDisplay;
 		bool HideRecording;
+		bool Handcam;
+		bool CamoTest;
+		int CamoTestMode;
 		bool NoCrouch;
 		bool NoSlideFatigue;
 		bool NoSprintFire;

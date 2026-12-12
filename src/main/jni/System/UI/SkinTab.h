@@ -417,6 +417,66 @@ inline void CharSkin(const charInfo &skin) {
 }
 
 
+inline void ApplyWatchSkin(const watcher &w) {
+    if (g_targetCharacters.empty()) return;
+    if (g_selectedTargetCharIndex < 0 || g_selectedTargetCharIndex >= (int)g_targetCharacters.size()) g_selectedTargetCharIndex = 0;
+    const TargetChar &target = g_targetCharacters[g_selectedTargetCharIndex];
+    const int sT1P = (target.name == "Charly" || target.name == "charly") ? 710001101 : target.traitor1p;
+    for (auto m : CharacterModelConfigInstance) {
+        if (!m || !Tools::IsPtrValid(m)) continue;
+        auto *cf = (CharacterModelFields*)((uintptr_t)m + 0x10);
+        if (!Tools::IsPtrValid(cf)) continue;
+        if (cf->Traitor1P == sT1P || cf->Traitor1P == 710001101) {
+            cf->BindEffect1P = w.watchvalue;
+        }
+    }
+}
+
+inline void ApplyDeadboxSkin(const deadbox &d) {
+    for (auto db : BRDeadboxSkinConfigInstance) {
+        if (!db || !Tools::IsPtrValid(db)) continue;
+        auto *df = (BRDeadboxSkinFields*)((uintptr_t)db + 0x10);
+        if (!Tools::IsPtrValid(df)) continue;
+        if (df->ID == 180300004) {
+            df->ColorID            = d.dead[0];
+            df->DeadBoxEffectAsset = d.dead[1];
+            df->Flag               = d.dead[2];
+            df->FlagAsset          = d.dead[3];
+            df->ModelAsset3P       = d.dead[4];
+            df->ModelAssetUI       = d.dead[5];
+        }
+    }
+}
+
+inline void ApplyPlaneSkin(const planeID &p) {
+    for (auto pl : BRDropPlaneSkinConfigInstance) {
+        if (!pl || !Tools::IsPtrValid(pl)) continue;
+        auto *dpf = (BRDropPlaneSkinFields*)((uintptr_t)pl + 0x10);
+        if (!Tools::IsPtrValid(dpf)) continue;
+        if (dpf->ID == 0) {
+            dpf->ColorID          = p.plane[0];
+            dpf->ModelAsset1P     = p.plane[1];
+            dpf->ModelAsset3P     = p.plane[2];
+            dpf->ModelAssetCutScene = p.plane[3];
+            dpf->ModelAssetUI     = p.plane[4];
+            dpf->Priority         = p.plane[5];
+        }
+    }
+}
+
+inline void SelectSnowboardSkin(int skinId)
+{
+    void* selectedSkin = FindVehicleSkinConfigById(skinId);
+    if (!SkinPtr(selectedSkin))
+        return;
+    auto* fields = (VehicleSkinConfFields*)((uintptr_t)selectedSkin + 0x10);
+    if (!SkinPtr(fields))
+        return;
+    activeVehicleSkins[31707110] = skinId;
+    activeVehicleSkinsById[(int)fields->VehicleId] = skinId;
+    activeVehicleSkinConfs[skinId] = selectedSkin;
+}
+
 inline void ApplyWeaponSkin(const itemInfo &getitem) {
     const int baseID = getitem.WeaponConf[0];
     const int extraID = getitem.WeaponExtra[0];
@@ -492,6 +552,37 @@ inline void ApplyWeaponSkin(const itemInfo &getitem) {
     }
 }
 
+inline void CamoContent()
+{
+    static const struct { const char *label; int mode; } camoModes[] = {
+        {"Default / OFF", 0},
+        {"Golden Emerald", 1},
+        {"Blistering Magma", 2},
+        {"Polychromatic", 3},
+        {"Glacial Ripple", 4},
+        {"Red Sprite", 5},
+        {"Aether Crystal", 6},
+        {"Platinum", 7},
+        {"Diamond", 8},
+        {"Damascus", 9},
+        {"Gold", 10}
+    };
+    ImGui::TextColored(ImVec4(1, 0.8f, 0, 1), "Select Camo");
+    ImGui::Dummy(ImVec2(0, 10));
+    for (int i = 0; i < (int)IM_ARRAYSIZE(camoModes); ++i) {
+        bool selected = (i == 0) ? !Config.ExtraMenu.CamoTest : (Config.ExtraMenu.CamoTest && Config.ExtraMenu.CamoTestMode == camoModes[i].mode);
+        char rowId[48] = {};
+        std::snprintf(rowId, sizeof(rowId), "camo_%d", i);
+        if (SkinRow(rowId, camoModes[i].label, &selected) && selected) {
+            Config.ExtraMenu.CamoTest = camoModes[i].mode > 0;
+            Config.ExtraMenu.CamoTestMode = camoModes[i].mode;
+        }
+    }
+    if (Config.ExtraMenu.CamoTestMode > 0 && weaponCamosConfigInstance.empty()) {
+        ImGui::TextWrapped("Camo data is still loading. Open the related game inventory once and wait a moment.");
+    }
+}
+
 inline void SkinContent(int categoryIndex) {
     static int rarityFilter = 0;
     static char targetSearch[256] = "";
@@ -504,7 +595,7 @@ inline void SkinContent(int categoryIndex) {
     const float gap = 10.0f;
     const float filterW = ImClamp(availW * 0.25f, 165.0f, 230.0f);
     const float searchW = ImMax(220.0f, availW - filterW - gap);
-    SearchField("##Search_v39", searchQuery, IM_ARRAYSIZE(searchQuery), ImVec2(searchW, searchH), categoryIndex == 1 ? "Search character skin..." : "Search weapon skin...");
+    SearchField("##Search_v39", searchQuery, IM_ARRAYSIZE(searchQuery), ImVec2(searchW, searchH), categoryIndex == 1 ? "Search character skin..." : categoryIndex == 2 ? "Search watch skin..." : categoryIndex == 3 ? "Search deadbox skin..." : categoryIndex == 4 ? "Search plane skin..." : categoryIndex == 6 ? "Search snowboard skin..." : "Search weapon skin...");
     const bool searchClicked = ImGui::IsItemClicked();
     const bool searchActive = ImGui::IsItemActive();
     const bool searchHovered = ImGui::IsItemHovered();
@@ -660,7 +751,14 @@ inline void SkinContent(int categoryIndex) {
     std::snprintf(query, sizeof(query), "%s", searchQuery);
     for (char &ch : query) ch = (char)std::tolower((unsigned char)ch);
 
-    if ((categoryIndex == 0 && itemData.empty()) || (categoryIndex == 1 && charData.empty())) {
+    bool isEmpty = false;
+    if (categoryIndex == 0) isEmpty = itemData.empty();
+    else if (categoryIndex == 1) isEmpty = charData.empty();
+    else if (categoryIndex == 2) isEmpty = watch.empty();
+    else if (categoryIndex == 3) isEmpty = deadboxF.empty();
+    else if (categoryIndex == 4) isEmpty = dropplane.empty();
+    else if (categoryIndex == 6) isEmpty = snowboardData.empty();
+    if (isEmpty && categoryIndex != 5) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.78f, 0.70f, 0.92f, 1.0f));
         ImGui::TextWrapped("Skin data is still loading. Open the related game inventory once and wait a moment.");
         ImGui::PopStyleColor();
@@ -687,7 +785,7 @@ inline void SkinContent(int categoryIndex) {
                 if (changed && sBool[item.itemName]) ApplyWeaponSkin(item);
             }
         }
-    } else {
+    } else if (categoryIndex == 1) {
         for (int i = 0; i < (int)charData.size(); ++i) {
             const auto &character = charData[i];
             std::string lower = character.charName;
@@ -698,6 +796,68 @@ inline void SkinContent(int categoryIndex) {
             std::snprintf(rowId, sizeof(rowId), "character_%d", i);
             const bool changed = SkinRow(rowId, character.charName, &sBool[character.charName]);
             if (changed && sBool[character.charName]) CharSkin(character);
+        }
+    } else if (categoryIndex == 2) {
+        for (int i = 0; i < (int)watch.size(); ++i) {
+            const auto &w = watch[i];
+            if (w.watchname.find("Watch") == std::string::npos) continue;
+            std::string lower = w.watchname;
+            for (char &ch : lower) ch = (char)std::tolower((unsigned char)ch);
+            if (lower.find(query) == std::string::npos || !SkinMatches(w.watchname, rarityFilter)) continue;
+            found = true;
+            char rowId[48] = {};
+            std::snprintf(rowId, sizeof(rowId), "watch_%d", i);
+            const bool changed = SkinRow(rowId, w.watchname, &sBool[w.watchname]);
+            if (changed && sBool[w.watchname]) ApplyWatchSkin(w);
+        }
+    } else if (categoryIndex == 3) {
+        for (int i = 0; i < (int)deadboxF.size(); ++i) {
+            const auto &d = deadboxF[i];
+            std::string lower = d.deadname;
+            for (char &ch : lower) ch = (char)std::tolower((unsigned char)ch);
+            if (lower.find(query) == std::string::npos || !SkinMatches(d.deadname, rarityFilter)) continue;
+            found = true;
+            char rowId[48] = {};
+            std::snprintf(rowId, sizeof(rowId), "deadbox_%d", i);
+            const bool changed = SkinRow(rowId, d.deadname, &sBool[d.deadname]);
+            if (changed && sBool[d.deadname]) ApplyDeadboxSkin(d);
+        }
+    } else if (categoryIndex == 4) {
+        for (int i = 0; i < (int)dropplane.size(); ++i) {
+            const auto &p = dropplane[i];
+            std::string lower = p.planename;
+            for (char &ch : lower) ch = (char)std::tolower((unsigned char)ch);
+            if (lower.find(query) == std::string::npos || !SkinMatches(p.planename, rarityFilter)) continue;
+            found = true;
+            char rowId[48] = {};
+            std::snprintf(rowId, sizeof(rowId), "plane_%d", i);
+            const bool changed = SkinRow(rowId, p.planename, &sBool[p.planename]);
+            if (changed && sBool[p.planename]) ApplyPlaneSkin(p);
+        }
+    } else if (categoryIndex == 5) {
+        CamoContent();
+        found = true;
+    } else if (categoryIndex == 6) {
+        for (int i = 0; i < (int)snowboardData.size(); ++i) {
+            const auto &sb = snowboardData[i];
+            std::string lower = sb.skinName;
+            for (char &ch : lower) ch = (char)std::tolower((unsigned char)ch);
+            if (lower.find(query) == std::string::npos || !SkinMatches(sb.skinName, rarityFilter)) continue;
+            found = true;
+            char rowId[48] = {};
+            std::snprintf(rowId, sizeof(rowId), "snowboard_%d", i);
+            const bool wasOn = sBool[sb.skinName];
+            const bool changed = SkinRow(rowId, sb.skinName, &sBool[sb.skinName]);
+            if (changed && sBool[sb.skinName]) {
+                SelectSnowboardSkin(sb.skinId);
+                for (const auto &other : snowboardData) {
+                    if (other.skinName != sb.skinName) sBool[other.skinName] = false;
+                }
+            } else if (changed && wasOn && !sBool[sb.skinName]) {
+                activeVehicleSkins.erase(31707110);
+                activeVehicleSkinsById.clear();
+                activeVehicleSkinConfs.erase(sb.skinId);
+            }
         }
     }
     if (!found) ImGui::TextWrapped("No results found for '%s'.", searchQuery);

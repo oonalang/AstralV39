@@ -39,11 +39,18 @@ std::vector<void *> RoleSkinConfigInstance;
 std::vector<void *> RolePackConfConfigInstance;
 std::vector<void *> BRDeadboxSkinConfigInstance;
 std::vector<void *> BRDropPlaneSkinConfigInstance;
+std::vector<void *> weaponCamosConfigInstance;
+std::vector<void *> vehicleSkinConfigInstance;
+std::unordered_map<int, int> activeVehicleSkins;
+std::unordered_map<int, int> activeVehicleSkinsById;
+std::unordered_map<int, void*> activeVehicleSkinConfs;
 
 std::vector<itemInfo> itemData;
 std::vector<charInfo> charData;
 std::vector<deadbox> deadboxF;
 std::vector<planeID> dropplane;
+std::vector<watcher> watch;
+std::vector<snowboardInfo> snowboardData;
 
 RoleSkinFields* roleskinFields;
 CharacterModelFields* characterfields;
@@ -61,6 +68,8 @@ MythicSightFields* mythicsightFields;
 KillEffectItemFields* killeffectFields;
 BRDeadboxSkinFields* deadboxFields;
 BRDropPlaneSkinFields* dropplaneFields;
+WeaponCamosFields* weaponcamosFields;
+VehicleSkinConfFields* vehicleSkinFields;
 
 uintptr_t Item2InventoryAddress = 0x73BAC94;
 uintptr_t WeaponConfAddress = 0x85D5120;
@@ -87,6 +96,17 @@ uintptr_t GetCurrentWeaponFireEffect = 0x9829ED0;
 uintptr_t GetCurrentBulletTrackEffect = 0x9829FB4;
 uintptr_t GetCurrentWeaponKillEffect = 0x982A098;
 uintptr_t GetCurrentWeaponBrocast = 0x982A224;
+uintptr_t WeaponCamosAddress = 0x85D49C0;
+uintptr_t UnlockedCamo = 0x85D4E10;
+uintptr_t VehicleSkinConfAddress = 0xBB17CA4;
+uintptr_t VehicleSkinHelperChangeVehicleSkinIdAddress = 0x6F02E48;
+uintptr_t VehicleSkinHelperChangeVehicleSkinConfAddress = 0x6F02458;
+uintptr_t VehicleSkisSetupSkinAddress = 0x87C538C;
+uintptr_t VehicleSkisChangeSkinIdAddress = 0x87C5500;
+uintptr_t VehicleSkisChangeSkinConfAddress = 0x87C581C;
+uintptr_t VehicleSkisBuildVehicleModelAddress = 0x87C81E0;
+uintptr_t VehicleSkisLoadModelCompleteAddress = 0x87C8444;
+uintptr_t VehicleSkisApplySkinAddress = 0x87C8888;
 
 char searchQuery[256] = "";
 
@@ -185,6 +205,174 @@ static bool TryGetRoleSkinDisplayName(RoleConfFields* role, std::string& outName
 #define ReadByte(base, offset) (*(uint8_t*)((uintptr_t)(base) + (offset)))
 #define READ_PTR(type, base, offset) (*(type**)((uintptr_t)(base) + (offset)))
 
+inline bool SkinPtr(void* ptr) {
+    return ptr != nullptr && Tools::IsPtrValid(ptr);
+}
+
+inline int GetIl2CppArrayLen(void* arr) {
+    if (!SkinPtr(arr)) return 0;
+    const int len = *(int*)((uintptr_t)arr + 0x18);
+    return len >= 0 && len < 512 ? len : 0;
+}
+
+inline void* VehicleSkinParams(void* skinConf) {
+    if (!SkinPtr(skinConf)) return nullptr;
+    return *(void**)((uintptr_t)skinConf + 0xB8);
+}
+
+inline void* FindVehicleSkinConfigById(int skinId) {
+    if (skinId <= 0) return nullptr;
+    auto exact = activeVehicleSkinConfs.find(skinId);
+    if (exact != activeVehicleSkinConfs.end() && SkinPtr(exact->second))
+        return exact->second;
+    for (void* skin : vehicleSkinConfigInstance) {
+        if (!SkinPtr(skin)) continue;
+        auto* fields = (VehicleSkinConfFields*)((uintptr_t)skin + 0x10);
+        if (SkinPtr(fields) && (int)fields->ID == skinId)
+            return skin;
+    }
+    return nullptr;
+}
+
+inline int ActiveVehicleSkinIdForType(int vehicleType) {
+    auto it = activeVehicleSkins.find(vehicleType);
+    return it != activeVehicleSkins.end() ? it->second : 0;
+}
+
+inline int ActiveVehicleSkinIdForConf(void* skinConf) {
+    if (!SkinPtr(skinConf)) return 0;
+    auto* fields = (VehicleSkinConfFields*)((uintptr_t)skinConf + 0x10);
+    if (!SkinPtr(fields)) return 0;
+    auto byId = activeVehicleSkinsById.find((int)fields->VehicleId);
+    if (byId != activeVehicleSkinsById.end()) return byId->second;
+    return ActiveVehicleSkinIdForType((int)fields->VehicleId);
+}
+
+inline void (*VehicleSkinHelper_ChangeVehicleSkinId)(void* vehicleObj, uint vehicleSkinId) = nullptr;
+inline void (*VehicleSkinHelper_ChangeVehicleSkinConf)(void* vehicleObj, void* vehConf) = nullptr;
+inline void (*VehicleSkis_ApplySkin)(void* instance) = nullptr;
+
+inline void (*orig_VehicleSkis_SetupSkin)(void* instance, uint skinID, bool findItem) = nullptr;
+inline void (*orig_VehicleSkis_ChangeSkinId)(void* instance, uint skinID) = nullptr;
+inline void (*orig_VehicleSkis_ChangeSkinConf)(void* instance, void* skinConf) = nullptr;
+inline void (*orig_VehicleSkis_BuildVehicleModel)(void* instance) = nullptr;
+inline void (*orig_VehicleSkis_LoadModelComplete)(void* instance, int assetID, void* go) = nullptr;
+
+inline int ActiveSkisSkinId() {
+    const int selected = ActiveVehicleSkinIdForType(31707110);
+    return selected > 0 ? selected : 0;
+}
+
+inline void ForceSkisSkinFields(void* instance, int selected) {
+    if (!SkinPtr(instance) || selected <= 0) return;
+    void* conf = FindVehicleSkinConfigById(selected);
+    auto* fields = SkinPtr(conf) ? (VehicleSkinConfFields*)((uintptr_t)conf + 0x10) : nullptr;
+    const int mesh = SkinPtr(fields) ? fields->NewVehicleResId : 0;
+    *(uint*)((uintptr_t)instance + 0x88) = (uint)selected;
+    if (mesh > 0) {
+        *(int*)((uintptr_t)instance + 0x20) = mesh;
+        *(int*)((uintptr_t)instance + 0x98) = mesh;
+    }
+}
+
+inline void ApplySkisSkinConf(void* instance, int selected) {
+    if (!SkinPtr(instance) || selected <= 0 || orig_VehicleSkis_ChangeSkinConf == nullptr) return;
+    void* conf = FindVehicleSkinConfigById(selected);
+    if (SkinPtr(conf)) orig_VehicleSkis_ChangeSkinConf(instance, conf);
+}
+
+inline void ApplySkisSkinToObject(void* targetObj, int selected) {
+    if (!SkinPtr(targetObj) || selected <= 0) return;
+    void* conf = FindVehicleSkinConfigById(selected);
+    if (!SkinPtr(conf)) return;
+    if (VehicleSkinHelper_ChangeVehicleSkinId != nullptr)
+        VehicleSkinHelper_ChangeVehicleSkinId(targetObj, (uint)selected);
+    if (VehicleSkinHelper_ChangeVehicleSkinConf != nullptr)
+        VehicleSkinHelper_ChangeVehicleSkinConf(targetObj, conf);
+}
+
+inline void ApplySkisMaterials(void* instance, int selected) {
+    if (!SkinPtr(instance) || selected <= 0) return;
+    void* conf = FindVehicleSkinConfigById(selected);
+    void* mats = VehicleSkinParams(conf);
+    if (!SkinPtr(mats) || GetIl2CppArrayLen(mats) <= 0 || VehicleSkis_ApplySkin == nullptr) return;
+    *(void**)((uintptr_t)instance + 0x90) = mats;
+    ForceSkisSkinFields(instance, selected);
+    VehicleSkis_ApplySkin(instance);
+}
+
+inline void hook_VehicleSkis_SetupSkin(void* instance, uint skinID, bool findItem) {
+    uint nextSkin = skinID;
+    const int selected = ActiveSkisSkinId();
+    if (selected > 0) nextSkin = (uint)selected;
+    ForceSkisSkinFields(instance, (int)nextSkin);
+    if (orig_VehicleSkis_SetupSkin != nullptr)
+        orig_VehicleSkis_SetupSkin(instance, nextSkin, findItem);
+    ForceSkisSkinFields(instance, (int)nextSkin);
+    ApplySkisSkinConf(instance, (int)nextSkin);
+}
+
+inline void hook_VehicleSkis_ChangeSkinId(void* instance, uint skinID) {
+    uint nextSkin = skinID;
+    const int selected = ActiveSkisSkinId();
+    if (selected > 0) nextSkin = (uint)selected;
+    ForceSkisSkinFields(instance, (int)nextSkin);
+    if (orig_VehicleSkis_ChangeSkinId != nullptr)
+        orig_VehicleSkis_ChangeSkinId(instance, nextSkin);
+    ForceSkisSkinFields(instance, (int)nextSkin);
+    ApplySkisSkinConf(instance, (int)nextSkin);
+}
+
+inline void hook_VehicleSkis_ChangeSkinConf(void* instance, void* skinConf) {
+    void* nextSkin = skinConf;
+    const int selectedId = ActiveSkisSkinId() > 0 ? ActiveSkisSkinId() : ActiveVehicleSkinIdForConf(skinConf);
+    if (selectedId > 0) {
+        void* selected = FindVehicleSkinConfigById(selectedId);
+        if (SkinPtr(selected)) nextSkin = selected;
+    }
+    ForceSkisSkinFields(instance, selectedId);
+    if (orig_VehicleSkis_ChangeSkinConf != nullptr)
+        orig_VehicleSkis_ChangeSkinConf(instance, nextSkin);
+    ForceSkisSkinFields(instance, selectedId);
+}
+
+inline void hook_VehicleSkis_BuildVehicleModel(void* instance) {
+    const int selected = ActiveSkisSkinId();
+    ForceSkisSkinFields(instance, selected);
+    if (orig_VehicleSkis_BuildVehicleModel != nullptr)
+        orig_VehicleSkis_BuildVehicleModel(instance);
+    ForceSkisSkinFields(instance, selected);
+    ApplySkisSkinConf(instance, selected);
+}
+
+inline void hook_VehicleSkis_LoadModelComplete(void* instance, int assetID, void* go) {
+    const int selected = ActiveSkisSkinId();
+    ForceSkisSkinFields(instance, selected);
+    if (orig_VehicleSkis_LoadModelComplete != nullptr)
+        orig_VehicleSkis_LoadModelComplete(instance, assetID, go);
+    ForceSkisSkinFields(instance, selected);
+    ApplySkisSkinToObject(go, selected);
+    ApplySkisSkinConf(instance, selected);
+    ApplySkisMaterials(instance, selected);
+}
+
+void LoadSnowboardSkins() {
+    if (vehicleSkinConfigInstance.empty()) return;
+    static std::unordered_map<int, bool> loadedIds;
+    for (void* skin : vehicleSkinConfigInstance) {
+        if (!skin || !Tools::IsPtrValid(skin)) continue;
+        auto* fields = (VehicleSkinConfFields*)((uintptr_t)skin + 0x10);
+        if (!Tools::IsPtrValid(fields)) continue;
+        if (fields->VehicleId != 31707110) continue;
+        int skinId = (int)fields->ID;
+        if (skinId <= 0 || loadedIds[skinId]) continue;
+        loadedIds[skinId] = true;
+        std::string prefix = GetRarityPrefix((int)fields->ColorID);
+        std::string name = prefix + "Snowboard Skin " + std::to_string(skinId);
+        snowboardData.push_back({name, skinId});
+    }
+}
+
 void *GameUpdate(void *) {
     while (true) {
         if (!skinBuildGraceStarted) {
@@ -198,7 +386,22 @@ void *GameUpdate(void *) {
             ).count() >= 15;
 
         if (startupGraceElapsed && !loadCharacter && CharacterModelConfigInstance.size() > 0 && itemResourceConfigInstance.size() > 0
-            && RoleConfConfigInstance.size() > 0 && RoleSkinConfigInstance.size() > 0) {
+            &&             RoleConfConfigInstance.size() > 0 && RoleSkinConfigInstance.size() > 0) {
+            watch.clear();
+            for (auto &a : RoleSkinConfigInstance) {
+                if (!a || !Tools::IsPtrValid(a)) continue;
+                auto *fx = (RoleSkinFields *)((uintptr_t)a + 0x18);
+                if (!Tools::IsPtrValid(fx)) continue;
+                if ((fx->FxAssetID_1P ^ 0) != 0) {
+                    std::string n = GetNameString(GetNameRoleSkin, (void*)a);
+                    if (!n.empty()) {
+                        watch.push_back({
+                            GetRarityPrefix(fx->ColorID) + n,
+                            fx->FxAssetID_1P
+                        });
+                    }
+                }
+            }
             std::string _g = "";
             for (auto &z : BRDeadboxSkinConfigInstance) {
                 if (!z) continue;
@@ -626,6 +829,7 @@ void *GameUpdate(void *) {
 
         KillDecorations::InstallCollectors(m_unity);
         kill_icon::native::Install(m_unity);
+        LoadSnowboardSkins();
         KillDecorations::RefreshCatalog(std::chrono::duration<double>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
@@ -665,6 +869,8 @@ void *BP_TH(void *) {
     safeCtorHook(CharacterModelAddress, CharacterModelConfigInstance, "CharacterModel");
     safeCtorHook(RoleConfAddress, RoleConfConfigInstance, "RoleConf");
     safeCtorHook(RoleSkinAddress, RoleSkinConfigInstance, "RoleSkin");
+    safeCtorHook(WeaponCamosAddress, weaponCamosConfigInstance, "WeaponCamos");
+    safeCtorHook(VehicleSkinConfAddress, vehicleSkinConfigInstance, "VehicleSkinConf");
 
     uintptr_t killFxAddr = KittyMemory::getAbsoluteAddress("libunity.so", GetCurrentWeaponKillEffect);
     if (killFxAddr != 0 && Tools::IsPtrValid((void *)killFxAddr)) {
@@ -693,6 +899,27 @@ void *BP_TH(void *) {
     } else {
         LOGW("Skip hook GetCurrentWeaponBrocast (invalid addr: 0x%lX)", (unsigned long)broadcastAddr);
     }
+
+    auto hookVehicleRva = [&](uintptr_t rva, void* hook, void** orig) {
+        uintptr_t addr = KittyMemory::getAbsoluteAddress("libunity.so", rva);
+        if (addr != 0 && Tools::IsPtrValid((void*)addr))
+            Tools::Hook((void*)addr, hook, orig);
+    };
+    hookVehicleRva(VehicleSkisSetupSkinAddress,        (void*)hook_VehicleSkis_SetupSkin,        (void**)&orig_VehicleSkis_SetupSkin);
+    hookVehicleRva(VehicleSkisChangeSkinIdAddress,     (void*)hook_VehicleSkis_ChangeSkinId,     (void**)&orig_VehicleSkis_ChangeSkinId);
+    hookVehicleRva(VehicleSkisChangeSkinConfAddress,   (void*)hook_VehicleSkis_ChangeSkinConf,   (void**)&orig_VehicleSkis_ChangeSkinConf);
+    hookVehicleRva(VehicleSkisBuildVehicleModelAddress,(void*)hook_VehicleSkis_BuildVehicleModel,(void**)&orig_VehicleSkis_BuildVehicleModel);
+    hookVehicleRva(VehicleSkisLoadModelCompleteAddress,(void*)hook_VehicleSkis_LoadModelComplete,(void**)&orig_VehicleSkis_LoadModelComplete);
+
+    uintptr_t vehicleSkinHelperIdAddr = KittyMemory::getAbsoluteAddress("libunity.so", VehicleSkinHelperChangeVehicleSkinIdAddress);
+    if (vehicleSkinHelperIdAddr != 0 && Tools::IsPtrValid((void*)vehicleSkinHelperIdAddr))
+        VehicleSkinHelper_ChangeVehicleSkinId = reinterpret_cast<void (*)(void*, uint)>(vehicleSkinHelperIdAddr);
+    uintptr_t vehicleSkinHelperConfAddr = KittyMemory::getAbsoluteAddress("libunity.so", VehicleSkinHelperChangeVehicleSkinConfAddress);
+    if (vehicleSkinHelperConfAddr != 0 && Tools::IsPtrValid((void*)vehicleSkinHelperConfAddr))
+        VehicleSkinHelper_ChangeVehicleSkinConf = reinterpret_cast<void (*)(void*, void*)>(vehicleSkinHelperConfAddr);
+    uintptr_t skisApplySkinAddr = KittyMemory::getAbsoluteAddress("libunity.so", VehicleSkisApplySkinAddress);
+    if (skisApplySkinAddr != 0 && Tools::IsPtrValid((void*)skisApplySkinAddr))
+        VehicleSkis_ApplySkin = reinterpret_cast<void (*)(void*)>(skisApplySkinAddr);
 
     pthread_t t2;
     pthread_create(&t2, NULL, GameUpdate, NULL);

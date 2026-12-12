@@ -77,6 +77,9 @@ void LoadConfig() {
         else if (key == "ExtraMenu.Diving") Config.ExtraMenu.Diving = (valueStr == "1");
         else if (key == "ExtraMenu.WallHack") Config.ExtraMenu.WallHack = (valueStr == "1");
         else if (key == "ExtraMenu.HideRecording") Config.ExtraMenu.HideRecording = (valueStr == "1");
+        else if (key == "ExtraMenu.Handcam") Config.ExtraMenu.Handcam = (valueStr == "1");
+        else if (key == "ExtraMenu.CamoTest") Config.ExtraMenu.CamoTest = (valueStr == "1");
+        else if (key == "ExtraMenu.CamoTestMode") Config.ExtraMenu.CamoTestMode = std::stoi(valueStr);
     }
     file.close();
 }
@@ -133,6 +136,9 @@ void SaveConfig() {
     file << "ExtraMenu.Diving " << Config.ExtraMenu.Diving << "\n";
     file << "ExtraMenu.WallHack " << Config.ExtraMenu.WallHack << "\n";
     file << "ExtraMenu.HideRecording " << Config.ExtraMenu.HideRecording << "\n";
+    file << "ExtraMenu.Handcam " << Config.ExtraMenu.Handcam << "\n";
+    file << "ExtraMenu.CamoTest " << Config.ExtraMenu.CamoTest << "\n";
+    file << "ExtraMenu.CamoTestMode " << Config.ExtraMenu.CamoTestMode << "\n";
 
     file.close();
 }

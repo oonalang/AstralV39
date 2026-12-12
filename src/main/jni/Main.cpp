@@ -37,8 +37,8 @@
 #include "ctorHook/ConstructorHook.hpp"
 #include "Skin/KillIcon.h"
 #include "Skin/KillDecorations.h"
-#include "ctorHook/ctorOffset.h"
 #include "MythicAttachmentSystem.h"
+#include "ctorHook/ctorOffset.h"
 #include "BlueprintEquipment.h"
 #include "Trigger/NativeProfile.h"
 #include "Trigger/TriggerRuntime.h"
@@ -46,8 +46,7 @@
 #include "System/Hooks/SlideFatigue.h"
 #include "System/Hooks/Pickup.h"
 #include "System/Hooks/Hitbox.h"
-
-class _BYTE;
+#include "Skin/Camo.h"
 class _BOOL4;
 class _BOOL8;
 class _WORD;
@@ -557,7 +556,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
     glHeight = height;
     if (fromOverlay)
         glViewport(0, 0, width, height);
-    g_StreamHide.store(Config.ExtraMenu.HideRecording, std::memory_order_relaxed);
+    g_StreamHide.store(Config.ExtraMenu.HideRecording || Config.ExtraMenu.Handcam, std::memory_order_relaxed);
     const float menuScale = GetMenuScale(width, height);
 
     if (!g_App)
@@ -676,6 +675,7 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
         RequestNativeFeatureInit();
     }
     BlueprintEquipment::ApplyPending();
+    UpdateCamoOverride();
     KillDecorations::Tick();
 
     if (!fromOverlay && m_unity)
@@ -982,8 +982,8 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                     const ImVec2 &InnerSize = Geom.contentInnerSize;
                     const float footerHeight = Geom.footerHeight;
 
-                    Page = ImClamp(Page, 1, 7);
-                    Tab = ImClamp(Tab, 1, 7);
+                    Page = ImClamp(Page, 1, 12);
+                    Tab = ImClamp(Tab, 1, 12);
 
                     const char *headerTitle = SidebarLabelForPage(Page);
                     ImFont *headerFont = F50 ? F50 : (font::inter_semibold ? font::inter_semibold : ImGui::GetFont());
@@ -1134,6 +1134,12 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                                 ImGui::Checkbox(ICON_FA_CROSSHAIRS, "Aimline", "Show aim direction line", &Config.ESPMenu.Aimline);
                                 ImGui::Checkbox(ICON_FA_CIRCLE, "Wallhack Yellow", "Use yellow wallhack tint", &Config.ExtraMenu.WallHack);
                                 ImGui::Checkbox(ICON_FA_EYE_SLASH, "Stream Hide", "Hide the overlay from screenshots and recordings", &Config.ExtraMenu.HideRecording);
+                                if (ImGui::Checkbox(ICON_FA_VIDEO, "Handcam Mode", "Hide the menu and hide from recordings", &Config.ExtraMenu.Handcam) && Config.ExtraMenu.Handcam) {
+                                    Config.ExtraMenu.HideRecording = true;
+                                    Config.ExtraMenu.ClearDisplay = true;
+                                    showKeyboard = false;
+                                    runtime_preview_menu::CollapseMenu(State);
+                                }
                             }
                             ImGui::EndChild();
 
@@ -1314,6 +1320,46 @@ static void RenderOverlayFrame(int width, int height, bool fromOverlay)
                         }
 
                         if (Tab == 7)
+                        {
+                            if (ImGui::BeginChild("WATCH SKINS", ImVec2(contentRegion.x, childHeight), true)) {
+                                SkinContent(2);
+                            }
+                            ImGui::EndChild();
+                        }
+
+                        if (Tab == 8)
+                        {
+                            if (ImGui::BeginChild("DEADBOX SKINS", ImVec2(contentRegion.x, childHeight), true)) {
+                                SkinContent(3);
+                            }
+                            ImGui::EndChild();
+                        }
+
+                        if (Tab == 9)
+                        {
+                            if (ImGui::BeginChild("PLANE SKINS", ImVec2(contentRegion.x, childHeight), true)) {
+                                SkinContent(4);
+                            }
+                            ImGui::EndChild();
+                        }
+
+                        if (Tab == 10)
+                        {
+                            if (ImGui::BeginChild("CAMO", ImVec2(contentRegion.x, childHeight), true)) {
+                                SkinContent(5);
+                            }
+                            ImGui::EndChild();
+                        }
+
+                        if (Tab == 11)
+                        {
+                            if (ImGui::BeginChild("SNOWBOARD SKINS", ImVec2(contentRegion.x, childHeight), true)) {
+                                SkinContent(6);
+                            }
+                            ImGui::EndChild();
+                        }
+
+                        if (Tab == 12)
                         {
                             const MiscLayout misc = MiscGrid(contentRegion, childHeight, uiScale);
                             static int activeFilter = 0;

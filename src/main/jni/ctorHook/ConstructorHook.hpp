@@ -54,6 +54,17 @@ extern uintptr_t GetDropPlaneName;
 extern uintptr_t GetNameRoleSkin;
 extern uintptr_t GetRoleConfName;
 extern uintptr_t GetDeadBoxIDAddress;
+extern uintptr_t WeaponCamosAddress;
+extern uintptr_t UnlockedCamo;
+extern uintptr_t VehicleSkinConfAddress;
+extern uintptr_t VehicleSkinHelperChangeVehicleSkinIdAddress;
+extern uintptr_t VehicleSkinHelperChangeVehicleSkinConfAddress;
+extern uintptr_t VehicleSkisSetupSkinAddress;
+extern uintptr_t VehicleSkisChangeSkinIdAddress;
+extern uintptr_t VehicleSkisChangeSkinConfAddress;
+extern uintptr_t VehicleSkisBuildVehicleModelAddress;
+extern uintptr_t VehicleSkisLoadModelCompleteAddress;
+extern uintptr_t VehicleSkisApplySkinAddress;
 
 extern std::vector<void *> itemInventoryInstance;
 extern std::vector<void *> weaponExtraInstance;
@@ -71,6 +82,11 @@ extern std::vector<void *> RoleSkinConfigInstance;
 extern std::vector<void *> RolePackConfConfigInstance;
 extern std::vector<void *> BRDeadboxSkinConfigInstance;
 extern std::vector<void *> BRDropPlaneSkinConfigInstance;
+extern std::vector<void *> weaponCamosConfigInstance;
+extern std::vector<void *> vehicleSkinConfigInstance;
+extern std::unordered_map<int, int> activeVehicleSkins;
+extern std::unordered_map<int, int> activeVehicleSkinsById;
+extern std::unordered_map<int, void*> activeVehicleSkinConfs;
 
 extern std::unordered_map<std::string, bool> sBool;
 extern std::unordered_map<int, int> activeKillEffects;
@@ -198,6 +214,20 @@ struct planeID {
     std::array<int, 6> plane;
 };
 extern std::vector<planeID> dropplane;
+
+struct watcher
+{
+    std::string watchname;
+    int watchvalue;
+};
+extern std::vector<watcher> watch;
+
+struct snowboardInfo
+{
+    std::string skinName;
+    int skinId;
+};
+extern std::vector<snowboardInfo> snowboardData;
 
 extern char searchQuery[256];
 extern std::string ToLower(std::string str);
@@ -614,3 +644,49 @@ struct BRDropPlaneSkinFields {
     void *LOCID_Name;
 };
 extern BRDropPlaneSkinFields* dropplaneFields;
+
+struct WeaponCamosFields
+{
+    uint8_t CamoType;
+    uint8_t ColorID;
+    bool NeedShowInEndGame;
+    int BelongWeaponID;
+    uint CamoItemID;
+    uint ConceptID;
+    int DMZseason;
+    int KeepInCatalog;
+    int TextureAssetID;
+    int TextureSpecialAssetID;
+    void *LOCID_Describe;
+    void *LOCID_Name;
+    Array<uint> *Mission_id;
+    Array<uint> *Personal_mission_id;
+    void *SmallIconSpriteName;
+};
+extern WeaponCamosFields* weaponcamosFields;
+
+struct VehicleSkinConfFields {
+    uint8_t ColorID;
+    bool ExternalUnVisible;
+    uint8_t GoGetPos;
+    bool IsAutoDemolition;
+    uint8_t LockedShowOrder;
+    bool ShowInBag;
+    bool ShowRare;
+    uint8_t SkinMusicsID;
+    uint8_t SkinStyle;
+    char pad_19[3];
+    uint CurrencyID;
+    uint ID;
+    int MusicsID;
+    int NewVehicleResId;
+    float RoomShowScale;
+    int SellPrice;
+    int SkinExtraMesh;
+    int SkinParam;
+    int SkinParam2;
+    int SkinParam3;
+    int UILowModel;
+    int VehicleId;
+};
+extern VehicleSkinConfFields* vehicleSkinFields;

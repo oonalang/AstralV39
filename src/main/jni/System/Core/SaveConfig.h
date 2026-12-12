@@ -32,6 +32,9 @@ void SaveConfiguration(const std::string& filename) {
 
     config["ExtraMenu"]["Flash"] = Config.ExtraMenu.Flash;
     config["ExtraMenu"]["HideRecording"] = Config.ExtraMenu.HideRecording;
+    config["ExtraMenu"]["Handcam"] = Config.ExtraMenu.Handcam;
+    config["ExtraMenu"]["CamoTest"] = Config.ExtraMenu.CamoTest;
+    config["ExtraMenu"]["CamoTestMode"] = Config.ExtraMenu.CamoTestMode;
     config["ExtraMenu"]["Diving"] = Config.ExtraMenu.Diving;
     config["ExtraMenu"]["Fire"] = Config.ExtraMenu.Fire;
     config["ExtraMenu"]["NoSprintFire"] = Config.ExtraMenu.NoSprintFire;
@@ -112,6 +115,9 @@ bool LoadConfiguration(const std::string& filename) {
         if (config.contains("ExtraMenu")) {
             Config.ExtraMenu.Flash = config["ExtraMenu"]["Flash"].get<bool>();
             if (config["ExtraMenu"].contains("HideRecording")) Config.ExtraMenu.HideRecording = config["ExtraMenu"]["HideRecording"].get<bool>();
+            if (config["ExtraMenu"].contains("Handcam")) Config.ExtraMenu.Handcam = config["ExtraMenu"].value("Handcam", false);
+            if (config["ExtraMenu"].contains("CamoTest")) Config.ExtraMenu.CamoTest = config["ExtraMenu"].value("CamoTest", false);
+            if (config["ExtraMenu"].contains("CamoTestMode")) Config.ExtraMenu.CamoTestMode = config["ExtraMenu"].value("CamoTestMode", 0);
             Config.ExtraMenu.Diving = config["ExtraMenu"]["Diving"].get<bool>();
             Config.ExtraMenu.Fire = config["ExtraMenu"]["Fire"].get<bool>();
             Config.ExtraMenu.Hit = config["ExtraMenu"]["Hit"].get<bool>();

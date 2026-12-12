@@ -1,6 +1,8 @@
-// ApplyWeaponSkin is defined in System/UI/SkinTab.h
+// ApplyWeaponSkin is defined in System/UI/SkinTab.h inside namespace runtime_preview_menu
 struct itemInfo;
+namespace runtime_preview_menu {
 inline void ApplyWeaponSkin(const itemInfo&);
+}
 #pragma once
 #include <algorithm>
 #include <atomic>
@@ -227,7 +229,7 @@ inline void ApplyPending() {
         if (item.WeaponConf[0] == found->WeaponConf[0])
             sBool[item.itemName] = item.WeaponConf[2] == found->WeaponConf[2];
     }
-    ApplyWeaponSkin(*found);
+    runtime_preview_menu::ApplyWeaponSkin(*found);
     std::lock_guard<std::mutex> lock(equippedMutex);
     equipped[static_cast<uint32_t>(found->WeaponConf[0])] = {blueprintId, diyIndex};
 }
