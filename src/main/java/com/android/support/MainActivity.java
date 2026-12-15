@@ -6,7 +6,8 @@ import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
-import android.app.ProgressDialog;
+import android.widget.Toast;
+import android.content.ActivityNotFoundException;
 import android.net.Uri;
 import android.provider.Settings;
 import java.io.File;
@@ -25,7 +26,9 @@ public class MainActivity extends Activity {
 	public String GameActivity = "com.tencent.tmgp.cod.CODMainActivity";
 
 	public boolean hasLaunched = false;
-	static ProgressDialog progressDialog;
+	private LauncherUi launcherUi;
+    private LauncherPreferences appearance;
+    private static final int PICK_VIDEO = 4101;
 	static long serverLastModified;
 	static int fileLength = 0;
 	static int currentProgress = 0;
@@ -33,9 +36,122 @@ public class MainActivity extends Activity {
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
-		super.onCreate(savedInstanceState);
+        super.onCreate(savedInstanceState);
+        appearance = new LauncherPreferences(this);
+        launcherUi = new LauncherUi(this);
+        applyAppearance();
+        if (savedInstanceState != null && savedInstanceState.getBoolean("appearance_open", false)) {
+            showAppearance();
+        } else {
+            showHome();
+        }
+    }
 
+    private boolean appearanceOpen;
 
+    private void showHome() {
+        appearanceOpen = false;
+        launcherUi.showHome(new Runnable() {
+            @Override public void run() { beginStartup(); }
+        }, new Runnable() {
+            @Override public void run() { showAppearance(); }
+        }, new Runnable() {
+            @Override public void run() { finish(); }
+        });
+    }
+
+    private void applyAppearance() {
+        launcherUi.setReducedMotion(appearance.reducedMotion());
+        launcherUi.setVideoUrl(appearance.videoEnabled() ? appearance.videoUri() : "");
+    }
+
+    private void showAppearance() {
+        appearanceOpen = true;
+        launcherUi.showSettings(appearance.reducedMotion(), appearance.videoEnabled(),
+            !appearance.videoUri().isEmpty(), new Runnable() {
+                @Override public void run() {
+                    appearance.setReducedMotion(!appearance.reducedMotion());
+                    applyAppearance();
+                    showAppearance();
+                }
+            }, new Runnable() {
+                @Override public void run() {
+                    appearance.setVideoEnabled(!appearance.videoEnabled());
+                    applyAppearance();
+                    showAppearance();
+                }
+            }, new Runnable() {
+                @Override public void run() { chooseVideo(); }
+            }, new Runnable() {
+                @Override public void run() { replaceVideo(""); }
+            }, new Runnable() {
+                @Override public void run() { showHome(); }
+            });
+    }
+
+    private void chooseVideo() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("video/*");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, PICK_VIDEO);
+        } catch (ActivityNotFoundException failure) {
+            Toast.makeText(this, "No video picker is available on this device.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void replaceVideo(String uri) {
+        String previous = appearance.videoUri();
+        appearance.setVideoUri(uri);
+        applyAppearance();
+        if (!previous.isEmpty() && !previous.equals(uri)) {
+            try {
+                getContentResolver().releasePersistableUriPermission(Uri.parse(previous), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) {
+                // A document provider may already have revoked the grant.
+            }
+        }
+        showAppearance();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_VIDEO || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            replaceVideo(uri.toString());
+        } catch (SecurityException failure) {
+            Toast.makeText(this, "This video cannot be saved. Choose a file from device storage.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (launcherUi != null) launcherUi.setResumed(true);
+    }
+
+    @Override protected void onPause() {
+        if (launcherUi != null) launcherUi.setResumed(false);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (launcherUi != null) launcherUi.dispose();
+        super.onDestroy();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("appearance_open", appearanceOpen);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override public void onBackPressed() {
+        if (launcherUi == null || !launcherUi.handleBack()) super.onBackPressed();
+    }
+
+    private void beginStartup() {
 		if (hasLaunched) {
 			return;
 		}
@@ -50,12 +166,6 @@ public class MainActivity extends Activity {
 		}
 
 
-		progressDialog = new ProgressDialog(this);
-		progressDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-		progressDialog.setMessage("Downloading...");
-		progressDialog.setCancelable(false);
-
-	
 		new FileDownloadTask().execute();
     }
 
@@ -99,7 +209,7 @@ public class MainActivity extends Activity {
             if (ahookUrl != null && !ahookUrl.isEmpty()) {
 			    libraries.add(new LibrarySpec(aLibname, ahookUrl, "last_modified_libAhook"));
             }
-			progressDialog.show();
+			launcherUi.showProgress("Preparing…", "ASTRAL V39", 0);
 		}
 
 		@Override
@@ -128,14 +238,12 @@ public class MainActivity extends Activity {
         @Override
         protected void onProgressUpdate(Integer... values) {
             super.onProgressUpdate(values);
-            progressDialog.setMax(100);
-            progressDialog.setProgress(values[0]);
-            progressDialog.setMessage("Downloading... ");
+            launcherUi.updateProgress("Downloading…", values[0], 0, 0);
         }
 
         @Override
         protected void onPostExecute(Boolean result) {
-            progressDialog.dismiss();
+            launcherUi.dismiss();
 
             File libFile = new File(MainActivity.this.getFilesDir().getAbsolutePath() + "/" + libname);
             File eglLibFile = getEglLibFile(MainActivity.this);
